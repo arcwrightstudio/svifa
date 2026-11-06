@@ -1050,6 +1050,7 @@ export class Svifa {
       // at its end, the scroller is put on the place it rests on, where the browser draws the content as the glide has it
       const at = this.between ? this.drawnPlace(track, motion.to) : track.value
       const shown = done[i] && this.between ? area.moveTo(motion.to, true, area.drawnAt(motion.to)) : area.moveTo(at, this.between)
+      if (done[i] && track.goal > area.limit - 1 && this.restOnEnd(track)) return shown
       const actual = area.position
       // Held short of the place written, at the page's real end: the page ends nearer than it did when the glide began (its height is
       // not a whole pixel, or content went away). The glide ends where the page ends, and is never drawn past it.
@@ -1097,6 +1098,27 @@ export class Svifa {
       if ((track.value - motion.to) * track.report.direction > 0) track.value = motion.to
     }
     return learned
+  }
+
+  // A glide sent to the end rests where the browser's own end is. The end is measured in whole pixels, and a page can end on a part
+  // of one, which a browser that keeps parts of a pixel (Firefox 159) can go to: written a pixel past, the scroller is held there.
+  // False, with the scroller left where it was, for a glide that was not sent there or an end on a whole pixel.
+  private restOnEnd(track: Track) {
+    const area = track.area
+    if (!Number.isInteger(placesPerPixel())) return false
+    const place = area.position
+    const limit = area.measure()
+    if (track.goal <= limit - 1) return false
+    area.put(limit + 1)
+    const end = area.position
+    if (Number.isInteger(end) || Math.abs(end - limit) >= 1 || track.goal < Math.min(limit, end) - 1e-3) {
+      area.put(place)
+      return false
+    }
+    track.goal = track.value = track.written = end
+    if (track.motion) track.motion.to = end
+    if (end !== track.origin) track.moved = true
+    return true
   }
 
   private arrive() {

@@ -263,8 +263,9 @@ test.describe('properties', () => {
     motion()
   })
 
-  // a part of a device pixel per CSS pixel, as on a laptop set to 125%, where browsers keep whole CSS pixels
-  test.describe('at a device scale of 1.25', () => {
+  // a part of a device pixel per CSS pixel, as on a laptop set to 125%, where browsers keep whole CSS pixels (Firefox keeps a
+  // position between them, and rests on the device grid: the zoom tests in subpixel.spec.ts cover it there)
+  test.describe('at a device scale of 1.25', { tag: '@not-firefox' }, () => {
     test.use({ deviceScaleFactor: 1.25 })
     motion()
   })

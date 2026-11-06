@@ -172,7 +172,7 @@
     "@angular/core": "22.2.3",
     "@angular/platform-browser": "22.2.3",
     "@arethetypeswrong/cli": "0.18.5",
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

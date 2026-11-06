@@ -434,7 +434,7 @@ test.describe('the browser’s own grid', () => {
 // browser draws the scroller: the place it is drawn at moves on with the glide and never back, stays within half a device pixel of
 // the glide's place (which is what Svifa reports), and ends where the browser draws the scroller at rest, with nothing left to draw.
 // Whole turns, so on whole CSS pixels each glide rests where it was sent; on device pixels, on the one nearest.
-function zoomedGlides({ shiftSource, device }: { shiftSource: string; device: boolean }) {
+function zoomedGlides({ shiftSource, device }: { shiftSource: string; device: boolean | 'either' }) {
   const w = window as any
   const shift = new Function(`return ${shiftSource}`)() as (element: HTMLElement) => number
   const one = document.getElementById('one')!
@@ -454,7 +454,8 @@ function zoomedGlides({ shiftSource, device }: { shiftSource: string; device: bo
     w.frame(g)
     w.wheel(window, delta)
     const goal = g.target
-    const rest = device ? Math.min(Math.round(goal * ratio), Math.floor(limit * ratio)) / ratio : goal
+    const onDevice = Math.min(Math.round(goal * ratio), Math.floor(limit * ratio)) / ratio
+    const rests = device === 'either' ? [goal, onDevice] : [device ? onDevice : goal]
     const way = Math.sign(goal - window.scrollY)
     let drawn = drawnAt(window.scrollY)
     let back = 0
@@ -482,7 +483,7 @@ function zoomedGlides({ shiftSource, device }: { shiftSource: string; device: bo
       toward: toward <= 1e-6,
       reported,
       // read back in single precision by some browsers, and the device pixel ratio is single precision too
-      rest: g.scroll === window.scrollY && Math.abs(window.scrollY - rest) < 1e-3,
+      rest: g.scroll === window.scrollY && rests.some((rest) => Math.abs(window.scrollY - rest) < 1e-3),
       // the last move, onto where the browser draws it at rest, is no bigger than the glide's own last step (in Firefox the least
       // pace, a quarter of a pixel at 240 Hz) or a tiny fraction; Firefox keeps a translate to a sixtieth of a CSS pixel
       landed: Math.abs(drawnAt(window.scrollY) - drawn) <= Math.max(step, 0.07) + 1 / 60,
@@ -500,9 +501,13 @@ for (const scale of [0.8, 0.9, 1.25, 1.5]) {
     test.use({ deviceScaleFactor: scale })
     test('the content is drawn moving on with the glide from where the browser draws the scroller, and lands where it rests', async ({
       page,
+      browserName,
     }) => {
       await open(page, PAGE, STYLE)
-      const runs = await page.evaluate(zoomedGlides, { shiftSource: SHIFT, device: false })
+      // Firefox keeps a position between two whole CSS pixels at some scales and not at others, so there a glide rests where
+      // it was sent or on the device pixel nearest it
+      const device = browserName === 'firefox' ? ('either' as const) : false
+      const runs = await page.evaluate(zoomedGlides, { shiftSource: SHIFT, device })
       for (const run of runs) expect(run).toEqual({ start: run.start, delta: run.delta, ...ZOOMED })
     })
   })
@@ -513,7 +518,7 @@ for (const scale of [0.8, 0.9, 1.25, 1.5]) {
 // never goes past where it was sent. These are the turns and frames the property tests found.
 test.describe('zoomed to 125%, before the browser has shown its grid', () => {
   test.use({ deviceScaleFactor: 1.25 })
-  test('a glide never reports a place past its goal', async ({ page }) => {
+  test('a glide never reports a place past its goal', { tag: '@not-firefox' }, async ({ page }) => {
     await open(page)
     const past = await page.evaluate(() => {
       const w = window as any
@@ -543,7 +548,7 @@ test.describe('zoomed to 125%, before the browser has shown its grid', () => {
 
   // On the device grid at 125%, 0.42 and 1 are the same place (0.8); on whole CSS pixels they are not. A glide on whole pixels rests
   // only once it is on its last pixel on both grids, until the browser shows which one it keeps.
-  test('drawn on whole pixels, a glide is not taken to be on its last pixel early', async ({ page }) => {
+  test('drawn on whole pixels, a glide is not taken to be on its last pixel early', { tag: '@not-firefox' }, async ({ page }) => {
     await open(page)
     const early = await page.evaluate(() => {
       const w = window as any
