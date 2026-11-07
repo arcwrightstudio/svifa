@@ -27,7 +27,10 @@ export class Scroller {
   /** Where the browser sends this scroller's scroll and scrollend events. */
   readonly events: Window | HTMLElement
   readonly horizontal: boolean
-  /** A horizontal scroller in right-to-left content: the browser counts its position from 0 down to minus the limit. */
+  /**
+   * A scroller laid out from the far end (right-to-left content, a flex box in reverse): the browser counts its position from 0
+   * down to minus the limit.
+   */
   readonly reversed: boolean
   private max = 0
   // the browser keeps the scroller on whole CSS pixels rather than device pixels, or has kept a place between two whole CSS
@@ -55,7 +58,7 @@ export class Scroller {
     this.root = page ? document.documentElement : (scroller as HTMLElement)
     this.events = page ? window : this.root
     this.horizontal = horizontal
-    this.reversed = horizontal && getComputedStyle(this.root).direction === 'rtl'
+    this.reversed = reversedAlong(getComputedStyle(this.root), horizontal)
     this.measure()
   }
 
@@ -247,12 +250,12 @@ export class Scroller {
     }
   }
 
-  /** Where the scroller's visible area begins on the screen, along its axis (its right edge in right-to-left content). */
+  /** Where the scroller's visible area begins on the screen, along its axis (its right or bottom edge when it is reversed). */
   get edge(): number {
-    if (this.isPage) return this.reversed ? document.documentElement.clientWidth : 0
+    if (this.isPage) return this.reversed ? this.viewport : 0
     const box = this.root.getBoundingClientRect()
-    if (!this.horizontal) return box.top + this.root.clientTop
-    return this.reversed ? box.left + this.root.clientLeft + this.root.clientWidth : box.left + this.root.clientLeft
+    const start = this.horizontal ? box.left + this.root.clientLeft : box.top + this.root.clientTop
+    return this.reversed ? start + this.viewport : start
   }
 
   /** The length of the scroller's visible area along its axis. */
@@ -284,6 +287,22 @@ export class Scroller {
     this.holdGutter(false)
     this.holdSnap(false)
   }
+}
+
+/**
+ * Whether a box with these styles is laid out from the far end of an axis, so that its scroll position counts from 0 down: sideways
+ * in right-to-left content or a flex row in reverse (the two together run forward again), downward in a flex column in reverse.
+ * Rows or columns that wrap in reverse run from the far end of the other axis.
+ */
+export function reversedAlong(style: CSSStyleDeclaration, horizontal: boolean): boolean {
+  const flex = style.display.endsWith('flex')
+  const direction = flex ? style.flexDirection : ''
+  const wraps = flex && style.flexWrap === 'wrap-reverse'
+  if (horizontal) {
+    const flipped = direction === 'row-reverse' || (wraps && direction.startsWith('column'))
+    return (style.direction === 'rtl') !== flipped
+  }
+  return direction === 'column-reverse' || (wraps && direction.startsWith('row'))
 }
 
 // <body> is a scroller of its own only when both it and <html> have overflow other than visible (otherwise its overflow goes to the

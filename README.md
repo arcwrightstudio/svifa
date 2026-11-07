@@ -39,7 +39,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   else that reads the scroll position work as they do without it.
 - **Out of the way.** The keyboard, the scroll bar, touch and find in page stay the browser's own, and any of them takes over from
   a scroll at once, as does any scroll Svifa did not make. A reader who asks for reduced motion gets the browser's own scrolling.
-- **Small and anywhere.** Plain JavaScript with no dependencies, about 15.1 kB minified and gzipped, and safe to import during server
+- **Small and anywhere.** Plain JavaScript with no dependencies, about 15.5 kB minified and gzipped, and safe to import during server
   rendering. Components for React, Vue, Svelte, Solid, Angular and Astro, so for Next.js, Nuxt and SvelteKit too. ES module,
   CommonJS and a `<script>` build, with TypeScript types.
 - **Ready for AI coding tools.** Every option is documented in the types, and [`llms.txt`](./llms.txt) holds the whole API in one
@@ -510,7 +510,9 @@ svifa.scrollTo({ x: 1200, y: 400 }) // with axis: 'both'
 `target` is a position in pixels from the start, an element, a CSS selector or `#id`, `'top'` or `'start'`, or `'bottom'` or
 `'end'`. An element lands where the browser puts it for a link to it: its start at the start of the scroller, less its own
 `scroll-margin` and the scroller's `scroll-padding`. An element inside a scrolling box of its own is first brought into view in that
-box, as the browser does for a link. On a scroller that moves both ways, a number is the vertical position, `{ x, y }` sets each axis
+box, as the browser does for a link. On an element scroller, a selector takes a match inside the element before one elsewhere on
+the page. On a scroller laid out in reverse (right-to-left content, a flex box in reverse such as a chat log held at its newest
+message), a position counts from the end it starts at, and the wheel moves it as the browser does. On a scroller that moves both ways, a number is the vertical position, `{ x, y }` sets each axis
 (an axis left out stays where it is), and an element, a selector or a keyword sets both.
 
 | Option      | Default | What it does                                                    |
@@ -692,7 +694,7 @@ new Svifa({ subpixel: 'main > section, footer' })
 - An element's own `translate` style is replaced while the content glides and put back when it rests. Its own `will-change` is
   kept, with `translate` added, and put back when Svifa is destroyed.
 
-Svifa leaves this off where the browser has no `translate` property, for a horizontal scroller in right-to-left content, and while
+Svifa leaves this off where the browser has no `translate` property, for a scroller laid out in reverse (right-to-left content, a flex box in reverse), and while
 the reader asks for reduced motion (when it never glides).
 
 ## Same-page links

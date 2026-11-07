@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
-import type { Scroller } from './scroller'
+import { reversedAlong, type Scroller } from './scroller'
 import type { Point, SvifaTarget } from './types'
 
 /** The overflow values that make an element scroll its content (hidden scrolls too, by script). */
@@ -29,7 +29,10 @@ export function positionOf(element: Element, scroller: Scroller, drawnOffset: (e
   const box = element.getBoundingClientRect()
   const margin = Number.parseFloat(getComputedStyle(element)[side(horizontal, reversed, 'scrollMargin')]) || 0
   const padding = lengthOf(getComputedStyle(scroller.root)[side(horizontal, reversed, 'scrollPadding')], scroller.viewport)
-  const start = reversed ? scroller.edge - box.right : (horizontal ? box.left : box.top) - drawnOffset(element) - scroller.edge
+  // from the start of the visible area to the element's own start, both measured from the end the scroller counts from
+  const start = reversed
+    ? scroller.edge - (horizontal ? box.right : box.bottom)
+    : (horizontal ? box.left : box.top) - drawnOffset(element) - scroller.edge
   return scroller.position + start - margin - padding
 }
 
@@ -48,20 +51,30 @@ export function reveal(element: Element, scroller: Scroller): void {
     const port = box.getBoundingClientRect()
     const target = getComputedStyle(element)
     const by: { top?: number; left?: number } = {}
-    if (scrollsY) by.top = own.top - (port.top + box.clientTop) - (Number.parseFloat(target.scrollMarginTop) || 0)
-    if (scrollsX) {
-      by.left =
-        style.direction === 'rtl'
-          ? own.right - (port.left + box.clientLeft + box.clientWidth) + (Number.parseFloat(target.scrollMarginRight) || 0)
-          : own.left - (port.left + box.clientLeft) - (Number.parseFloat(target.scrollMarginLeft) || 0)
+    if (scrollsY) {
+      by.top = reversedAlong(style, false)
+        ? own.bottom - (port.top + box.clientTop + box.clientHeight) + pixels(target.scrollMarginBottom)
+        : own.top - (port.top + box.clientTop) - pixels(target.scrollMarginTop)
     }
-    box.scrollBy({ ...by, behavior: 'instant' })
+    if (scrollsX) {
+      by.left = reversedAlong(style, true)
+        ? own.right - (port.left + box.clientLeft + box.clientWidth) + pixels(target.scrollMarginRight)
+        : own.left - (port.left + box.clientLeft) - pixels(target.scrollMarginLeft)
+    }
+    try {
+      box.scrollBy({ ...by, behavior: 'instant' })
+    } catch {
+      box.scrollBy(by) // an older browser that does not know 'instant'
+    }
   }
 }
 
+// a computed length in pixels, 0 where there is none
+const pixels = (value: string) => Number.parseFloat(value) || 0
+
 // The scroll-margin or scroll-padding property at the scroller's start edge.
 function side(horizontal: boolean, reversed: boolean, property: 'scrollMargin' | 'scrollPadding') {
-  return `${property}${horizontal ? (reversed ? 'Right' : 'Left') : 'Top'}` as const
+  return `${property}${horizontal ? (reversed ? 'Right' : 'Left') : reversed ? 'Bottom' : 'Top'}` as const
 }
 
 /** A computed length in pixels; a percentage (scroll-padding may be one) is of the visible area. */

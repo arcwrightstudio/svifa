@@ -54,6 +54,9 @@ export function spotsOf(scroller: Scroller, drawnOffset: (element: Element) => n
   const style = getComputedStyle(root)
   const viewport = scroller.viewport
   const [start, end] = sides(horizontal, reversed)
+  // CSS "start" and "end" follow the writing mode. A flex box laid out in reverse counts from the other end than that, so there an
+  // area aligned at its start is one aligned at the end Svifa counts toward
+  const swapped = reversed !== (horizontal && style.direction === 'rtl')
   const padStart = lengthOf(style[`scrollPadding${start}`], viewport)
   const port = viewport - padStart - lengthOf(style[`scrollPadding${end}`], viewport)
   const limit = scroller.measure()
@@ -73,13 +76,15 @@ export function spotsOf(scroller: Scroller, drawnOffset: (element: Element) => n
         if (element.shadowRoot) visit(element.shadowRoot)
         continue
       }
-      const align = alignOf(own.scrollSnapAlign, horizontal)
+      let align = alignOf(own.scrollSnapAlign, horizontal)
+      if (swapped) align = align === 'start' ? 'end' : align === 'end' ? 'start' : align
       // an element with no box (a component's child that no slot shows) is not drawn, so it is no snap area
       if (align !== 'none' && own.position !== 'fixed' && element.getClientRects().length > 0) {
         const box = element.getBoundingClientRect()
         const shift = drawnOffset(element)
-        const areaStart = along(reversed ? box.right : horizontal ? box.left : box.top, shift) - marginOf(own, start)
-        const areaEnd = along(reversed ? box.left : horizontal ? box.right : box.bottom, shift) + marginOf(own, end)
+        const [near, far] = horizontal ? [box.left, box.right] : [box.top, box.bottom]
+        const areaStart = along(reversed ? far : near, shift) - marginOf(own, start)
+        const areaEnd = along(reversed ? near : far, shift) + marginOf(own, end)
         spots.push(spotOf(areaStart, areaEnd, align, padStart, port, limit, own.scrollSnapStop === 'always'))
       }
       // what an element of its own scrolls snaps to that element, not to this scroller
@@ -181,10 +186,10 @@ export const inReach = (place: number, at: number, viewport: number): boolean =>
 /** Whether two positions are the same place to rest at. */
 export const same = (a: number, b: number): boolean => Math.abs(a - b) < NEAR
 
-// The start and end edges of an axis, as CSS property suffixes: the right edge starts a right-to-left horizontal scroller.
+// The edges of an axis the scroller counts from and toward, as CSS property suffixes: a reversed one counts from its right or bottom.
 function sides(horizontal: boolean, reversed: boolean) {
-  if (!horizontal) return ['Top', 'Bottom'] as const
-  return reversed ? (['Right', 'Left'] as const) : (['Left', 'Right'] as const)
+  const [near, far] = horizontal ? (['Left', 'Right'] as const) : (['Top', 'Bottom'] as const)
+  return reversed ? ([far, near] as const) : ([near, far] as const)
 }
 
 // A scroll-snap-align value's keyword for one axis: the first value is the block axis (up and down here), the second, or the only

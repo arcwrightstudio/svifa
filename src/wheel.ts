@@ -3,6 +3,7 @@
 
 // A turn of the wheel or a move on a trackpad, in pixels, and whether an element inside the scroller should take it instead.
 
+import { reversedAlong } from './scroller'
 import type { TunableOptions } from './types'
 
 // One notch of a mouse wheel scrolls three lines. Chrome and Safari report a notch as 100 pixels, Firefox as 3 lines; a line of 100/3
@@ -61,7 +62,8 @@ export function takenInside(
     // a form control scrolls itself whatever its overflow reads (Firefox reports a textarea's as visible)
     const control = EDITABLE.has(node.tagName)
     if (!control && !SCROLLS.has(horizontal ? style.overflowX : style.overflowY)) continue
-    const at = horizontal ? node.scrollLeft : node.scrollTop
+    const read = horizontal ? node.scrollLeft : node.scrollTop
+    const at = reversedAlong(style, horizontal) ? room + read : read
     if (!(delta > 0 ? at < room - 0.5 : at > 0.5)) {
       // at its end: a browser without overscroll-behavior (Safari before 16) reports nothing, which is the same as auto
       const overscroll = horizontal ? style.overscrollBehaviorX : style.overscrollBehaviorY

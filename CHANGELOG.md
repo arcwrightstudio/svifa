@@ -9,6 +9,14 @@ Svifa follows [semantic versioning](https://semver.org).
 - In Firefox 159, which keeps a scroll position between two pixels, a glide to the end of a page whose height is not a whole pixel
   rested up to a pixel short of it. It now rests where the browser's own end is.
 
+## 1.3.0
+
+### Fixed
+
+- A flex box laid out in reverse (a chat log held at its newest message, a row in reverse): the wheel, `scrollTo` and snapping
+  now work on it as the browser does. In right-to-left content the wheel moved a horizontal scroller, and a box inside the page,
+  the wrong way.
+
 ## 1.2.0
 
 ### Added

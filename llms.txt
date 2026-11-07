@@ -139,7 +139,7 @@ onMount, afterNextRender or a script tag, then `svifa.destroy()`.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | scroller | window | The page, or a scrolling element (overflow auto or scroll). |
-| axis | 'vertical' | 'horizontal' for a sideways scroller (right-to-left content included); it takes the wheel's up and down too. 'both' glides up and down and sideways at once (each axis its own part of the wheel; Shift with a mouse wheel moves it sideways). |
+| axis | 'vertical' | 'horizontal' for a sideways scroller (right-to-left content and reversed flex boxes included); it takes the wheel's up and down too. 'both' glides up and down and sideways at once (each axis its own part of the wheel; Shift with a mouse wheel moves it sideways). |
 | lerp | 0.1 | Smoothness, the same at any refresh rate: about this share of the remaining distance every 1/60 s (on whole pixels never slower than 60 px/s). 0.16 snappy, 0.07 soft, 0.05 slow, 0.03 very slow. At most 1. |
 | duration | none | Glide for a set time in seconds instead, along easing; on whole pixels never slower than 60 px/s, so a slow-ending easing arrives a little early there. |
 | easing | ease-out | (t: 0..1) => 0..1, for a timed glide. |

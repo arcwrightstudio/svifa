@@ -567,7 +567,12 @@ export class Svifa {
     }
     // scrolling switched off on the scroller (a dialog's scroll lock), or a scroller that snaps when Svifa does not snap it: the
     // browser's own wheel stands
-    const moving = turns.map(({ turn }, i) => (this.tracks[i].area.frozen ? 0 : turn))
+    // the position of a reversed scroller counts the other way from the screen (a horizontal one's up and down, which the wheel
+    // gives it besides, already means toward its end)
+    const moving = turns.map((each, i) => {
+      const area = this.tracks[i].area
+      return area.frozen ? 0 : area.reversed && each.sideways === area.horizontal ? -each.turn : each.turn
+    })
     const snap = this.snapping()
     if (moving.every((turn) => turn === 0) || (this.area.snaps && !snap)) return
 
