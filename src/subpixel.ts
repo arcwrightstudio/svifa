@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
+import { parentOf } from './dom'
 import { choose, SILENT } from './pick'
 import type { Scroller } from './scroller'
 import type { SvifaOptions } from './types'
@@ -221,7 +222,7 @@ export class Subpixel {
    * horizontal or the vertical axis.
    */
   offsetOf(element: Element, horizontal: boolean): number {
-    for (let node: Element | null = element; node; node = node.parentElement) {
+    for (let node: Element | null = element; node; node = parentOf(node)) {
       const shown = this.shown.get(node as Styled)
       if (shown !== undefined) return shown[horizontal ? 0 : 1]
     }
@@ -371,7 +372,7 @@ export class Subpixel {
         continue
       }
       if (record.attributeName === 'class') {
-        if (othersOf(record.oldValue) === othersOf(target.getAttribute('class'))) continue
+        if (othersOf(record.oldValue) === othersOf(Element.prototype.getAttribute.call(target, 'class'))) continue
         changed = true
         if (auto && !fixed && (this.inLayer(target) || this.holdsLayer(target)) && this.fixedWithin(target)) fixed = true
         continue
@@ -399,7 +400,7 @@ export class Subpixel {
 
   // Whether an element is fixed, or inside a fixed one: it does not move with the content.
   private placedAgainstWindow(element: Element) {
-    for (let node: Element | null = element; node && node !== this.scroller.root; node = node.parentElement) {
+    for (let node: Element | null = element; node && node !== this.scroller.root; node = parentOf(node)) {
       if (getComputedStyle(node).position === 'fixed') return true
     }
     return false
@@ -407,18 +408,18 @@ export class Subpixel {
 
   // Whether an element is a chosen one or inside one.
   private inLayer(element: Element) {
-    for (let node: Element | null = element; node; node = node.parentElement) if (this.set.has(node)) return true
+    for (let node: Element | null = element; node; node = parentOf(node)) if (this.set.has(node)) return true
     return false
   }
 
   // Whether an element holds a chosen one.
   private holdsLayer(element: Element) {
-    return this.elements.some((chosen) => element.contains(chosen))
+    return this.elements.some((chosen) => Node.prototype.contains.call(element, chosen))
   }
 
   // Whether there is a fixed element in or under `element` that is a chosen one or inside one.
   private fixedWithin(element: Element) {
-    const all = [element, ...element.querySelectorAll('*')]
+    const all = [element, ...Element.prototype.querySelectorAll.call(element, '*')]
     return all.some((node) => getComputedStyle(node).position === 'fixed' && this.inLayer(node))
   }
 
@@ -521,7 +522,7 @@ export class Subpixel {
     // what Svifa draws on the box and the elements around it
     let x = 0
     let y = 0
-    for (let node: Element | null = this.scroller.root; node; node = node.parentElement) {
+    for (let node: Element | null = this.scroller.root; node; node = parentOf(node)) {
       const drawn = owners.get(node)?.wrote(node)
       if (drawn) {
         x += drawn[0]
@@ -598,14 +599,14 @@ export class Subpixel {
     const elements = this.elements.filter((element) => element.isConnected)
     const set = new Set<Element>(elements)
     const nearest = (from: Element | null, test: (element: Element) => boolean) => {
-      for (let node = from; node && node !== root; node = node.parentElement) if (test(node)) return node
+      for (let node = from; node && node !== root; node = parentOf(node)) if (test(node)) return node
       return null
     }
     this.parts = elements.map((element) => {
       const sticky = nearest(element, (node) => getComputedStyle(node).position === 'sticky')
       return {
         element,
-        outer: nearest(element.parentElement, (node) => set.has(node)) as Styled | null,
+        outer: nearest(parentOf(element), (node) => set.has(node)) as Styled | null,
         sticky,
         carrier: nearest(sticky, (node) => set.has(node)) as Styled | null,
       }

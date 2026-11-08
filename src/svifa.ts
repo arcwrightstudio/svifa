@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
+import { parentOf, shadowed } from './dom'
 import { placesPerPixel, Scroller } from './scroller'
 import { ahead, inReach, nearest, placesAhead, same, snapTypeOf, spotsOf, stopOn, type SnapType } from './snap'
 import { Subpixel, type Source } from './subpixel'
@@ -662,7 +663,8 @@ export class Svifa {
 
   // How a box found inside glides, as the nested option and the native markers decide: false when it does not glide on its own.
   private boxFeel(box: HTMLElement): TunableOptions | null | false {
-    for (let node: Element | null = box; node && node !== this.area.root; node = node.parentElement) {
+    for (let node: Element | null = box; node && node !== this.area.root; node = parentOf(node)) {
+      if (shadowed(node)) continue
       if (node.hasAttribute('data-svifa-native') || this.settings.native?.(node)) return false
     }
     const nested = this.settings.nested

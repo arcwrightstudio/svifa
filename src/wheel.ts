@@ -3,6 +3,7 @@
 
 // A turn of the wheel or a move on a trackpad, in pixels, and whether an element inside the scroller should take it instead.
 
+import { shadowed } from './dom'
 import { reversedAlong } from './scroller'
 import type { TunableOptions } from './types'
 
@@ -53,6 +54,7 @@ export function takenInside(
       if (node === scroller || node === document || node === window) return null
       continue
     }
+    if (shadowed(node)) continue
     if (node.hasAttribute('data-svifa-native') || native?.(node)) return 'native'
     if (nested === false) continue
 

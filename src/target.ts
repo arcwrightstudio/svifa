@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
+import { parentOf, shadowed } from './dom'
 import { reversedAlong, type Scroller } from './scroller'
 import type { Point, SvifaTarget } from './types'
 
@@ -41,7 +42,8 @@ export function positionOf(element: Element, scroller: Scroller, drawnOffset: (e
  * each box is scrolled so the element starts at its start. Then only the scroller itself is left to move.
  */
 export function reveal(element: Element, scroller: Scroller): void {
-  for (let box = element.parentElement; box && box !== scroller.root && box !== document.body; box = box.parentElement) {
+  for (let box = parentOf(element); box && box !== scroller.root && box !== document.body; box = parentOf(box)) {
+    if (shadowed(box)) continue
     const style = getComputedStyle(box)
     const room = { y: box.scrollHeight - box.clientHeight, x: box.scrollWidth - box.clientWidth }
     const scrollsY = room.y >= 1 && SCROLLS.includes(style.overflowY)

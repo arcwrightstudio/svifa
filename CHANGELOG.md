@@ -16,6 +16,7 @@ Svifa follows [semantic versioning](https://semver.org).
 - A flex box laid out in reverse (a chat log held at its newest message, a row in reverse): the wheel, `scrollTo` and snapping
   now work on it as the browser does. In right-to-left content the wheel moved a horizontal scroller, and a box inside the page,
   the wrong way.
+- A form with a control named after a DOM property (`parentElement`, `children`, `contains` and others) could freeze the page.
 
 ## 1.2.0
 

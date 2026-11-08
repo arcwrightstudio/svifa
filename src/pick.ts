@@ -6,6 +6,8 @@
 // element a stacking context (what is inside is drawn with it, at the level of positioned elements) and the containing block of
 // fixed elements inside it. A block is given one only where its styles show that neither changes what the page looks like.
 
+import { parentOf, shadowed } from './dom'
+
 type Styled = Element & ElementCSSInlineStyle
 
 /** What was chosen. */
@@ -115,7 +117,9 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
     let known = loose.get(element)
     if (known !== undefined) return known
     const style = styleOf(element)
-    known = style.position === 'fixed' || (!holdsFixed(style, willOf(element)) && [...element.children].some(fixedOut))
+    known =
+      style.position === 'fixed' ||
+      (!shadowed(element) && !holdsFixed(style, willOf(element)) && [...element.children].some(fixedOut))
     loose.set(element, known)
     return known
   }
@@ -133,6 +137,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
       (!clipsY && (box.top < edge.top - 0.5 || box.bottom > edge.bottom + 0.5))
     // inside an element that clips what it holds on both axes (a scrolling box), nothing reaches past the block that it does not
     const visit = (parent: Element, clipped: boolean): boolean => {
+      if (shadowed(parent)) return false
       const around = styleOf(parent)
       for (const child of parent.children) {
         const own = styleOf(child)
@@ -161,7 +166,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
     let box: DOMRect | null = null
     for (const item of over) {
       if (item.kind === 'fixed') return item
-      if (item.kind === 'sticky' && item.element.parentElement?.contains(block)) return item
+      if (item.kind === 'sticky' && parentOf(item.element)?.contains(block)) return item
       if (item.kind === 'absolute' && item.box) {
         box ??= block.getBoundingClientRect()
         const a = item.box
@@ -174,7 +179,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
   const layers: Styled[] = []
   let blocked: { element: Element; kind: string } | null = null
   const consider = (element: Element, around: CSSStyleDeclaration | null) => {
-    if (blocked || SILENT.has(element.tagName) || !('style' in element) || off(element)) return
+    if (blocked || shadowed(element) || SILENT.has(element.tagName) || !('style' in element) || off(element)) return
     const style = styleOf(element)
     if (style.display === 'contents') {
       for (const child of element.children) consider(child, around)
@@ -222,7 +227,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
   const all = content.querySelectorAll('*')
   for (let i = 0; i < all.length; i++) {
     const element = all[i]
-    if (SILENT.has(element.tagName)) continue
+    if (shadowed(element) || SILENT.has(element.tagName)) continue
     const style = styleOf(element)
     if (style.position === 'sticky' && !chosen.has(element) && 'style' in element && stickHere(element, content, styleOf, chosen)) {
       sticky.push(element as Styled)
@@ -257,7 +262,8 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
 // Whether a sticky element inside a chosen block sticks to the scroller itself: no box between it and the scrolled content.
 function stickHere(element: Element, content: Element, styleOf: (element: Element) => CSSStyleDeclaration, chosen: Set<Element>) {
   let inside = false
-  for (let node = element.parentElement; node && node !== content; node = node.parentElement) {
+  for (let node = parentOf(element); node && node !== content; node = parentOf(node)) {
+    if (shadowed(node)) return false
     const style = styleOf(node)
     if (style.overflowX !== 'visible' && style.overflowX !== 'clip') return false
     if (style.overflowY !== 'visible' && style.overflowY !== 'clip') return false
