@@ -187,7 +187,7 @@
     "rxjs": "7.8.2",
     "solid-js": "1.9.17",
     "svelte": "5.57.3",
-    "tsdown": "0.23.3",
+    "tsdown": "0.23.7",
     "typescript": "7.0.2",
     "v8-to-istanbul": "9.3.0",
     "vue": "3.5.44",
