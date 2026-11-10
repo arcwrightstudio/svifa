@@ -554,7 +554,8 @@ const unsubscribe = svifa.on('scroll', ({ scroll, progress, velocity, direction 
 ```
 
 The listener is called with the Svifa instance whenever the scroller's position changes, whatever moved it: once a frame during a
-glide, and on every scroll of the browser's own. `on` returns a function that removes the listener.
+glide, and on every scroll of the browser's own. `on` returns a function that removes the listener. A listener that throws stops
+neither the glide nor the other listeners; its error is reported as any uncaught one is.
 
 ### `raf(time)`
 

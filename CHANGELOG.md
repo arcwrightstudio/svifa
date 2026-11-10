@@ -17,6 +17,8 @@ Svifa follows [semantic versioning](https://semver.org).
   now work on it as the browser does. In right-to-left content the wheel moved a horizontal scroller, and a box inside the page,
   the wrong way.
 - A form with a control named after a DOM property (`parentElement`, `children`, `contains` and others) could freeze the page.
+- A `scrollTo` made by a `scroll` listener on the last frame of a glide is carried out, on a single animation frame loop.
+- A `scroll` listener that throws no longer stops the glide or the other listeners; its error is still reported.
 
 ## 1.2.0
 

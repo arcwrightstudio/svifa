@@ -486,10 +486,14 @@ export class Svifa {
       finished.push(track)
     }
     // the last frame of a glide is reported while it is still under way, as every frame of it is; then it rests
+    const ending = finished.map((track) => track.motion)
     if (this.tracks.some((track, i) => track.value !== before[i])) this.emit()
-    for (const track of finished) track.motion = null
-    if (!this.isGliding) this.arrive()
-    else for (const track of finished) track.report.velocity = 0
+    // a listener may have begun another glide from that frame, or stopped Svifa: only the glides still the same come to rest
+    const rested = finished.filter((track, i) => track.motion === ending[i])
+    for (const track of rested) track.motion = null
+    if (!this.isGliding) {
+      if (rested.length > 0) this.arrive()
+    } else for (const track of rested) track.report.velocity = 0
   }
 
   /** Calls `listener` whenever the scroller's drawn position changes. Returns the function that stops it. */
@@ -1194,14 +1198,25 @@ export class Svifa {
   private tick = (time: number) => {
     this.frame = 0
     this.raf(time)
-    if (this.isGliding && !this.destroyed) this.frame = requestAnimationFrame(this.tick)
+    // a glide begun by a listener during this frame has already asked for the next one
+    if (this.isGliding && !this.destroyed && !this.frame) this.frame = requestAnimationFrame(this.tick)
   }
 
   private emit() {
     const set = this.listeners.get('scroll')
+    if (!set) return
     // a copy on purpose: a listener added by another one during this call is first called on the next change, not this one
     // oxlint-disable-next-line unicorn/no-useless-spread
-    if (set) for (const listener of [...set]) listener(this)
+    for (const listener of [...set]) {
+      try {
+        listener(this)
+      } catch (error) {
+        // reported as an error of its own: a glide and the other listeners carry on
+        setTimeout(() => {
+          throw error
+        })
+      }
+    }
   }
 
   // The classes on the scroller's element: svifa (installed), svifa-gliding, svifa-stopped, and svifa-subpixel while Svifa draws

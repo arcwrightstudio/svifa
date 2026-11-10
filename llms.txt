@@ -168,7 +168,7 @@ A number that is not finite is taken as its default.
   (duration: undefined goes back to lerp). Other options are fixed at creation.
 - stop() / start(): hold the scroller for a dialog; with svifa.css the keyboard and the scroll bar are held too, and the scroll
   bar's room is kept so nothing shifts.
-- on('scroll', listener) returns an unsubscribe function; off('scroll', listener). The listener gets the Svifa instance.
+- on('scroll', listener) returns an unsubscribe function; off('scroll', listener). The listener gets the Svifa instance. One that throws stops nothing; its error is reported as an uncaught one.
 - raf(time): only with autoRaf: false.
 - destroy(): removes every listener, class and style; calling it twice is safe.
 
