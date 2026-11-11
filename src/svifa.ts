@@ -394,14 +394,14 @@ export class Svifa {
     if ('easing' in changes) settings.easing = easingOr(changes.easing, easeOut)
     if ('wheel' in changes) settings.wheel = changes.wheel !== false
     if ('wheelSpeed' in changes) settings.wheelSpeed = finiteOr(changes.wheelSpeed, settings.wheelSpeed)
-    if ('nested' in changes) {
-      settings.nested = nestedOr(changes.nested)
-      // the boxes inside are given their Svifas again, as the new setting says
+    if ('native' in changes) settings.native = changes.native
+    if ('nested' in changes || 'native' in changes) {
+      if ('nested' in changes) settings.nested = nestedOr(changes.nested)
+      // the boxes inside are given their Svifas again, as the new settings say
       for (const child of this.children.keys()) child.destroy()
       this.children.clear()
       this.layer?.again()
     }
-    if ('native' in changes) settings.native = changes.native
     if ('chain' in changes) settings.chain = changes.chain !== false
     if ('snap' in changes) settings.snap = changes.snap === true
     if ('anchors' in changes) {
@@ -660,7 +660,8 @@ export class Svifa {
       if (made >= READY_BOXES) break
       const own = installed.get(box)
       if (own && !own.destroyed) continue
-      const feel = this.settings.wheel ? this.boxFeel(box) : false
+      // a box Svifa may glide takes the wheel setting from this one, so turning the wheel on reaches it
+      const feel = this.boxFeel(box)
       if (this.makeChild(box, feel === false ? { wheel: false } : feel)) made++
     }
   }

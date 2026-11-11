@@ -19,6 +19,7 @@ Svifa follows [semantic versioning](https://semver.org).
 - A form with a control named after a DOM property (`parentElement`, `children`, `contains` and others) could freeze the page.
 - A `scrollTo` made by a `scroll` listener on the last frame of a glide is carried out, on a single animation frame loop.
 - A `scroll` listener that throws no longer stops the glide or the other listeners; its error is still reported.
+- `configure({ wheel: true })` now reaches the scrolling boxes inside, and `configure({ native })` those already found.
 
 ## 1.2.0
 

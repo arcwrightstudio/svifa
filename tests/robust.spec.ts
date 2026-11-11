@@ -6,6 +6,8 @@
 import { expect, test } from './fixtures'
 import { open } from './setup'
 
+const BOX = '<div class="tall"><div id="box" style="height: 200px; overflow: auto"><div style="height: 2000px"></div></div></div>'
+
 test('a scrollTo made from the last frame of a glide is carried out, on one frame loop', async ({ page }) => {
   await open(page)
   const result = await page.evaluate(async () => {
@@ -69,4 +71,28 @@ test('a scroll listener that throws does not stop the glide, and its error is st
   })
   expect(result).toEqual({ arrived: true, y: 300, gliding: false, others: true })
   expect(errors).toContain('listener broke')
+})
+
+test('configure({ wheel: true }) makes the boxes inside glide too', async ({ page }) => {
+  await open(page, BOX)
+  const prevented = await page.evaluate(async () => {
+    const w = window as any
+    const g = new w.Svifa({ wheel: false, autoRaf: false })
+    await new Promise((done) => setTimeout(done, 1200))
+    g.configure({ wheel: true })
+    return w.wheel(document.getElementById('box'), 100)
+  })
+  expect(prevented).toBe(true)
+})
+
+test('configure({ native }) is applied to the boxes already given a Svifa', async ({ page }) => {
+  await open(page, BOX)
+  const prevented = await page.evaluate(async () => {
+    const w = window as any
+    const g = new w.Svifa({ autoRaf: false })
+    await new Promise((done) => setTimeout(done, 1200))
+    g.configure({ native: (element: Element) => element.id === 'box' })
+    return w.wheel(document.getElementById('box'), 100)
+  })
+  expect(prevented).toBe(false)
 })
