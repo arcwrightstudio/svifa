@@ -75,7 +75,9 @@ function useMadeSvifa(options: Omit<SmoothScrollProps, 'children'>) {
   const named = subpixelKey(subpixel)
 
   useEffect(() => {
-    const target = scroller && 'current' in scroller ? (scroller.current ?? undefined) : scroller
+    // the window is told apart first: on it, markup with id="current" would read as a ref's
+    const ref = scroller && scroller !== window && !('nodeType' in scroller) && 'current' in scroller
+    const target = ref ? (scroller.current ?? undefined) : (scroller as Window | Element | undefined)
     const source = subpixelOf(() => latest.current.subpixel)
     const made = new Svifa({ ...feelOf(latest.current), scroller: target, axis, subpixel: source, reducedMotion, autoRaf })
     setSvifa(made)

@@ -17,7 +17,7 @@ export function resolve(target: Exclude<SvifaTarget, Point>, scroller: Scroller)
   if (target === 'top' || target === 'start' || target === '#') return 0
   if (target === 'bottom' || target === 'end') return scroller.limit
   if (typeof target !== 'string') return target
-  return find(target) ?? (target === '#top' ? 0 : null)
+  return find(target, scroller) ?? (target === '#top' ? 0 : null)
 }
 
 /**
@@ -87,13 +87,14 @@ export function lengthOf(value: string, of: number): number {
 
 // '#id' looks the id up as it is written first (an id may hold characters a CSS selector cannot); anything else, and an '#...'
 // that names no id ('#intro h2'), is a CSS selector. One the browser cannot read finds nothing rather than throwing.
-function find(selector: string) {
+function find(selector: string, scroller: Scroller) {
   if (selector.startsWith('#') && selector.length > 1) {
     const byId = document.getElementById(selector.slice(1))
     if (byId) return byId
   }
   try {
-    return document.querySelector(selector)
+    // on an element, a match inside it comes before one elsewhere on the page
+    return (scroller.isPage ? null : scroller.root.querySelector(selector)) ?? document.querySelector(selector)
   } catch {
     return null
   }

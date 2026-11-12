@@ -54,8 +54,12 @@ function Drawn() {
   return h(SmoothScroll, { subpixel: () => document.querySelectorAll('.tall'), autoRaf: false }, h(Probe))
 }
 
-const roots = { page: Page, box: Box, drawn: Drawn }
-createRoot(document.getElementById('root')!).render(h(StrictMode, null, h(roots[w.which as 'page' | 'box' | 'drawn'])))
+function Whole() {
+  return h(SmoothScroll, { scroller: window, autoRaf: false }, h(Probe))
+}
+
+const roots = { page: Page, box: Box, drawn: Drawn, window: Whole }
+createRoot(document.getElementById('root')!).render(h(StrictMode, null, h(roots[w.which as keyof typeof roots])))
 `
 
 async function mount(page: Page, which: 'page' | 'box' | 'drawn') {
@@ -136,5 +140,15 @@ test('SmoothScroll draws the elements a subpixel function names, and a new funct
   expect(result.same).toBe(true)
   expect(result.subpixel).toBe(true)
   expect(result.drawn).not.toBe('')
+  expect(errors).toEqual([])
+})
+
+test('scroller={window} is the page, whatever the markup calls itself', async ({ page }) => {
+  const errors = await mountApp(page, 'react', APP, {
+    globals: { which: 'window' },
+    body: '<div id="current">not the page</div><iframe name="current"></iframe><div id="root"></div><div class="tall"></div>',
+    esbuild: { plugins },
+  })
+  expect(await page.evaluate(() => (window as any).probe.element === document.documentElement)).toBe(true)
   expect(errors).toEqual([])
 })

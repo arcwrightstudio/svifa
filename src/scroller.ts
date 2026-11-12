@@ -203,7 +203,8 @@ export class Scroller {
         instantKnown = false
       }
     }
-    if (this.restoreBehavior === null) {
+    // one already 'auto' is left as it is: on a scroller moved both ways, the other axis may have set it and holds what was there
+    if (this.restoreBehavior === null && this.root.style.scrollBehavior !== 'auto') {
       this.restoreBehavior = this.root.style.scrollBehavior
       this.root.style.scrollBehavior = 'auto'
     }

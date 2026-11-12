@@ -8,18 +8,16 @@ Svifa follows [semantic versioning](https://semver.org).
 
 - In Firefox 159, which keeps a scroll position between two pixels, a glide to the end of a page whose height is not a whole pixel
   rested up to a pixel short of it. It now rests where the browser's own end is.
-
-## 1.3.0
-
-### Fixed
-
 - A flex box laid out in reverse (a chat log held at its newest message, a row in reverse): the wheel, `scrollTo` and snapping
   now work on it as the browser does. In right-to-left content the wheel moved a horizontal scroller, and a box inside the page,
   the wrong way.
 - A form with a control named after a DOM property (`parentElement`, `children`, `contains` and others) could freeze the page.
+- `scroller={window}` in React is the page, also when an element or frame on it has the id or name `current`.
 - A `scrollTo` made by a `scroll` listener on the last frame of a glide is carried out, on a single animation frame loop.
 - A `scroll` listener that throws no longer stops the glide or the other listeners; its error is still reported.
 - `configure({ wheel: true })` now reaches the scrolling boxes inside, and `configure({ native })` those already found.
+- On an element scroller, a `scrollTo` selector takes a match inside the element before one elsewhere on the page.
+- On a scroller moved both ways in a browser without `behavior: 'instant'`, `destroy` puts its own `scroll-behavior` back.
 
 ## 1.2.0
 

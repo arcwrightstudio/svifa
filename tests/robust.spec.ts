@@ -96,3 +96,37 @@ test('configure({ native }) is applied to the boxes already given a Svifa', asyn
   })
   expect(prevented).toBe(false)
 })
+
+test('a selector on an element scroller finds the match inside it first', async ({ page }) => {
+  await open(
+    page,
+    '<h2 class="t">outside</h2><div id="box" style="height: 200px; overflow: auto"><div style="height: 600px"></div><h2 class="t">inside</h2><div style="height: 600px"></div></div>'
+  )
+  const top = await page.evaluate(async () => {
+    const box = document.getElementById('box')!
+    await new (window as any).Svifa({ scroller: box }).scrollTo('.t', { immediate: true })
+    return box.scrollTop
+  })
+  expect(top).toBeGreaterThan(500)
+})
+
+test('a browser without behavior: instant gets its own scroll-behavior back after destroy, both ways', async ({ page }) => {
+  await open(
+    page,
+    '<div id="box" style="height: 200px; width: 200px; overflow: auto; scroll-behavior: smooth"><div style="height: 2000px; width: 2000px"></div></div>'
+  )
+  const left = await page.evaluate(async () => {
+    const box = document.getElementById('box')!
+    const scrollTo = box.scrollTo.bind(box)
+    ;(box as any).scrollTo = (options: ScrollToOptions) => {
+      if (options.behavior === 'instant') throw new TypeError('unknown behavior')
+      scrollTo(options)
+    }
+    const g = new (window as any).Svifa({ scroller: box, axis: 'both' })
+    await g.scrollTo({ x: 100 }, { immediate: true })
+    await g.scrollTo({ y: 100 }, { immediate: true })
+    g.destroy()
+    return box.style.scrollBehavior
+  })
+  expect(left).toBe('smooth')
+})
