@@ -394,14 +394,8 @@ export class Svifa {
     if ('easing' in changes) settings.easing = easingOr(changes.easing, easeOut)
     if ('wheel' in changes) settings.wheel = changes.wheel !== false
     if ('wheelSpeed' in changes) settings.wheelSpeed = finiteOr(changes.wheelSpeed, settings.wheelSpeed)
+    if ('nested' in changes) settings.nested = nestedOr(changes.nested)
     if ('native' in changes) settings.native = changes.native
-    if ('nested' in changes || 'native' in changes) {
-      if ('nested' in changes) settings.nested = nestedOr(changes.nested)
-      // the boxes inside are given their Svifas again, as the new settings say
-      for (const child of this.children.keys()) child.destroy()
-      this.children.clear()
-      this.layer?.again()
-    }
     if ('chain' in changes) settings.chain = changes.chain !== false
     if ('snap' in changes) settings.snap = changes.snap === true
     if ('anchors' in changes) {
@@ -410,12 +404,20 @@ export class Svifa {
       if (!had && settings.anchors) document.addEventListener('click', this.onClick)
       if (had && !settings.anchors) document.removeEventListener('click', this.onClick)
     }
-    // the Svifas made for boxes inside feel the same, but for what the nested option gave each of its own
+    // The Svifas made for boxes inside feel the same, but for what the nested option gave each of its own. When what decides for a
+    // box changes (a component hands over its functions again on every render), each is asked again and retuned where it is, so a box
+    // gliding goes on gliding
+    const decided = 'nested' in changes || 'native' in changes
     for (const [child, feel] of this.children) {
       if (child.destroyed) continue
+      const own = decided ? this.childFeel(child.area.root) : feel
+      this.children.set(child, own)
       const passed: Record<string, unknown> = {}
-      for (const key of PASSED) if (key in changes) passed[key] = changes[key]
-      child.configure({ ...passed, ...feel })
+      for (const key of PASSED) {
+        if (decided) passed[key] = this.settings[key]
+        else if (key in changes) passed[key] = changes[key]
+      }
+      child.configure({ ...passed, ...own })
     }
   }
 
@@ -661,9 +663,14 @@ export class Svifa {
       const own = installed.get(box)
       if (own && !own.destroyed) continue
       // a box Svifa may glide takes the wheel setting from this one, so turning the wheel on reaches it
-      const feel = this.boxFeel(box)
-      if (this.makeChild(box, feel === false ? { wheel: false } : feel)) made++
+      if (this.makeChild(box, this.childFeel(box))) made++
     }
+  }
+
+  // What the Svifa made for a box inside is given beside this one's own feel: one the wheel does not glide only draws.
+  private childFeel(box: HTMLElement): TunableOptions | null {
+    const feel = this.boxFeel(box)
+    return feel === false ? { wheel: false } : feel
   }
 
   // How a box found inside glides, as the nested option and the native markers decide: false when it does not glide on its own.

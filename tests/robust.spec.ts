@@ -130,3 +130,39 @@ test('a browser without behavior: instant gets its own scroll-behavior back afte
   })
   expect(left).toBe('smooth')
 })
+
+// a framework's component applies every setting again on each render, with functions written inline
+test('configure with settings that decide the same leaves a box gliding inside to finish', async ({ page }) => {
+  await open(page, BOX)
+  const result = await page.evaluate(async () => {
+    const w = window as any
+    const box = document.getElementById('box')!
+    const feel = () => ({ nested: () => true, native: () => false })
+    const g = new w.Svifa({ autoRaf: false, ...feel() })
+    await new Promise((done) => setTimeout(done, 1200))
+    w.wheel(box, 300)
+    const [child] = g.children.keys()
+    for (let i = 0; i < 3; i++) w.frame(child)
+    g.configure(feel())
+    const kept = [...g.children.keys()][0] === child
+    for (let i = 0; i < 400 && child.isGliding; i++) w.frame(child)
+    return { kept, rested: Math.round(box.scrollTop) }
+  })
+  expect(result).toEqual({ kept: true, rested: 300 })
+})
+
+test('configure with a nested function that decides otherwise for a box applies it to that box', async ({ page }) => {
+  await open(page, BOX)
+  const result = await page.evaluate(async () => {
+    const w = window as any
+    const box = document.getElementById('box')!
+    const g = new w.Svifa({ autoRaf: false, nested: () => true })
+    await new Promise((done) => setTimeout(done, 1200))
+    g.configure({ nested: () => ({ wheelSpeed: 2 }) })
+    w.wheel(box, 300)
+    const [child] = g.children.keys()
+    for (let i = 0; i < 400 && child.isGliding; i++) w.frame(child)
+    return Math.round(box.scrollTop)
+  })
+  expect(result).toBe(600)
+})
