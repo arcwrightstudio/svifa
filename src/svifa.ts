@@ -169,7 +169,8 @@ export class Svifa {
   private settle: number | undefined // how close a lerp glide comes before it rests
   private fromScrollTo = false // the glide under way came from scrollTo
   private finish: ((arrived: boolean) => void) | null = null // settles scrollTo's promise
-  private locked = false
+  private locked = false // a scrollTo with `lock` is under way
+  private held = false // lock() holds the wheel until unlock()
   private stopped = false
   private destroyed = false
   private frame = 0
@@ -315,6 +316,11 @@ export class Svifa {
     return this.stopped
   }
 
+  /** Whether the wheel is held off, by `lock` or by a `scrollTo` with `lock` under way. */
+  get isLocked(): boolean {
+    return this.held || this.locked
+  }
+
   /** The element that scrolls: <html> for the page. */
   get element(): HTMLElement {
     return this.area.root
@@ -445,6 +451,19 @@ export class Svifa {
   }
 
   /**
+   * Holds the wheel until `unlock`. Unlike `stop`, a glide under way goes on, and `scrollTo`, the keyboard and the scroll bar still
+   * scroll.
+   */
+  lock(): void {
+    this.held = true
+  }
+
+  /** Gives the wheel back after `lock`. */
+  unlock(): void {
+    this.held = false
+  }
+
+  /**
    * Moves a glide on to `time` (milliseconds, as `requestAnimationFrame` gives it). Only needed with `autoRaf: false`, called from
    * your own frame loop every frame.
    */
@@ -550,7 +569,7 @@ export class Svifa {
     // zooming, already handled by something else, or part of a gesture the browser has already begun scrolling on its own
     if (event.ctrlKey || event.defaultPrevented || !event.cancelable) return
     // stopped or locked, the wheel is held whatever the other settings (a box of its own inside still takes it)
-    const holding = this.stopped || this.locked
+    const holding = this.stopped || this.isLocked
     if (!holding && (!this.settings.wheel || this.reduced?.matches)) return
 
     const root = this.area.root

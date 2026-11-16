@@ -545,6 +545,11 @@ and `snap`. Each one given replaces the one in use, from the next glide or wheel
 keyboard or the scroll bar. Where a scroll bar takes room on the page, that room is kept, so nothing shifts sideways. `start()`
 lets it move again. The wheel is held this way whatever the other options say, and so it is while a glide with `lock` is under way.
 
+### `lock()` and `unlock()`
+
+`lock()` holds the wheel until `unlock()`, and nothing else: a glide under way goes on, and `scrollTo`, the keyboard and the
+scroll bar still scroll. `isLocked` is `true` meanwhile, and while a `scrollTo` with `lock` is under way.
+
 ### `on('scroll', listener)` and `off('scroll', listener)`
 
 ```js
@@ -579,6 +584,7 @@ again does nothing.
 | `direction`  | `1` toward the end, `-1` toward the start, `0` before it has moved.                                              |
 | `isGliding`  | Whether a glide is under way.                                                                                     |
 | `isStopped`  | Whether Svifa is stopped.                                                                                         |
+| `isLocked`   | Whether the wheel is held off, by `lock()` or by a `scrollTo` with `lock` under way.                             |
 | `element`    | The element that scrolls: `<html>` for the page.                                                                  |
 | `axis`       | `'vertical'`, `'horizontal'` or `'both'`.                                                                         |
 | `options`    | The options in use, every default filled in. Read only: change them with `configure`.                           |

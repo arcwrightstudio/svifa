@@ -164,6 +164,7 @@ A number that is not finite is taken as its default.
   arrives), force (glide while stopped). An element lands as for a link to it (scroll-margin and scroll-padding honoured; a nested scrolling box is brought into
   view first). Resolves true on arrival, false if something else moved the scroller, the wheel or a later scrollTo took over, Svifa
   is stopped, or the target is missing (with a warning). Never rejects.
+- lock() / unlock(): hold only the wheel; a glide under way, scrollTo, the keyboard and the scroll bar go on. isLocked says so.
 - configure(changes): change lerp, duration, easing, wheel, wheelSpeed, nested, native, chain, anchors, snap while running
   (duration: undefined goes back to lerp). Other options are fixed at creation.
 - stop() / start(): hold the scroller for a dialog; with svifa.css the keyboard and the scroll bar are held too, and the scroll

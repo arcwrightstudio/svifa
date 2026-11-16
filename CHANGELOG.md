@@ -20,6 +20,13 @@ Svifa follows [semantic versioning](https://semver.org).
 - On an element scroller, a `scrollTo` selector takes a match inside the element before one elsewhere on the page.
 - On a scroller moved both ways in a browser without `behavior: 'instant'`, `destroy` puts its own `scroll-behavior` back.
 
+## 1.3.0
+
+### Added
+
+- `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling
+  go on.
+
 ## 1.2.0
 
 ### Added
