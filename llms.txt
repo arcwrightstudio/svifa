@@ -89,7 +89,7 @@ Call smoothScroll while the component starts; it makes the Svifa on mount and ta
 components inside: `useSvifa()` returns it, `useSvifa((g) => (progress = g.progress))` also listens. For an element: `smoothScroll({
 scroller: () => box })` with `bind:this={box}`. Retune with `$svifa?.configure({ lerp })`.
 
-## Solid (@arcwrightstudio/svifa/solid, needs solid-js 1.6 or later)
+## Solid (@arcwrightstudio/svifa/solid, needs solid-js 1.6 or later; for Solid 2 the same API is at @arcwrightstudio/svifa/solid2)
 
 ```tsx
 import { SmoothScroll, useSvifa } from '@arcwrightstudio/svifa/solid'
@@ -179,7 +179,7 @@ scroll (current position: exact while gliding, the browser's at rest), target, l
 (px/s), direction (1, -1, 0), isGliding, isStopped, element (<html> for the page), axis, options (read only); x and y, each axis on
 its own ({ scroll, target, limit, progress, velocity, direction }, null for an axis it does not move); both ways, the single-axis
 properties are the vertical axis. Exports: Svifa (default and named), easeOut, version; types SvifaOptions, ScrollToOptions,
-TunableOptions, SvifaTarget, Point, AxisState, Easing, Axis, SvifaEvent, ResolvedOptions. Entries: /react, /vue, /svelte, /solid,
+TunableOptions, SvifaTarget, Point, AxisState, Easing, Axis, SvifaEvent, ResolvedOptions. Entries: /react, /vue, /svelte, /solid, /solid2,
 /angular, /astro, /svifa.css.
 
 ## Events and classes

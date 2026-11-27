@@ -30,6 +30,7 @@ const FRAMEWORKS: Record<string, RegExp> = {
   vue: /^vue(\/|$)/,
   svelte: /^svelte(\/|$)/,
   solid: /^solid-js(\/|$)/,
+  solid2: /^solid-js(\/|$)/,
   angular: /^@angular\//,
 }
 

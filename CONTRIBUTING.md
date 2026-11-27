@@ -16,6 +16,7 @@ Development needs Node 22.18, 24.11, 26 or later. To set up, install the tools, 
 
 ```sh
 npm ci
+npm run setup:solid2   # Solid 2, for its entry's types and tests (the project's own solid-js is Solid 1)
 npx playwright install
 ```
 
@@ -73,7 +74,7 @@ drawn on the chosen elements. Anything else that moves the scroller (a key, the 
 - `src/wheel.ts`: a wheel event in pixels, and whether an element inside the scroller takes it itself (the browser, or a box that
   glides).
 - `src/types.ts`: the public types; their JSDoc is the reference editors show.
-- `src/react.ts`, `src/vue.ts`, `src/svelte.ts`, `src/solid.ts`, `src/angular.ts` and `astro/SmoothScroll.astro`: the framework
+- `src/react.ts`, `src/vue.ts`, `src/svelte.ts`, `src/solid.ts`, `src/solid2.ts` (Solid 2), `src/angular.ts` and `astro/SmoothScroll.astro`: the framework
   entries, each importing the core by the package's own name (`tsconfig.json` maps it to `src/index.ts`), so a project holds one
   Svifa class whichever it uses. `src/adapter.ts` is what they share: which options retune a Svifa and which make it again.
 - `tests/`: one spec per area. `tests/setup.ts` loads the script build and steps Svifa frame by frame on a clock of the test's own

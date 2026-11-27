@@ -42,6 +42,7 @@ jobs:
             exit 1
           fi
       - run: npm ci
+      - run: npm run setup:solid2
       # no release while any installed package, a development tool included, has a known vulnerability (SECURITY.md, Dependencies)
       - run: npm audit --audit-level=low
       - run: npx playwright install --with-deps chromium firefox webkit

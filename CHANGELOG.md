@@ -4,6 +4,10 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
+
 ### Fixed
 
 - In Firefox 159, which keeps a scroll position between two pixels, a glide to the end of a page whose height is not a whole pixel

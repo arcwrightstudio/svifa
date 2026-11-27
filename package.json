@@ -97,6 +97,16 @@
         "default": "./dist/solid.cjs"
       }
     },
+    "./solid2": {
+      "import": {
+        "types": "./dist/solid2.d.ts",
+        "default": "./dist/solid2.js"
+      },
+      "require": {
+        "types": "./dist/solid2.d.cts",
+        "default": "./dist/solid2.cjs"
+      }
+    },
     "./angular": {
       "import": {
         "types": "./dist/angular.d.ts",
@@ -117,6 +127,7 @@
     "vue",
     "svelte",
     "solid",
+    "solid2",
     "angular",
     "astro",
     "svifa.css",
@@ -152,7 +163,7 @@
   "scripts": {
     "build": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsdown && npm run sbom",
     "sbom": "node scripts/sbom.mjs",
-    "typecheck": "tsc && tsc -p tests",
+    "typecheck": "tsc && tsc -p tsconfig.solid2.json && tsc -p tests",
     "lint": "oxlint --deny-warnings src tests scripts examples && prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mts}\" \"examples/**/*.{ts,tsx,js,mjs,css,vue}\"",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mts}\" \"examples/**/*.{ts,tsx,js,mjs,css,vue}\"",
     "test": "playwright test",
@@ -161,7 +172,8 @@
     "prepublishOnly": "npm run lint && npm run typecheck && npm run build && npm test && npm run check:package --dry-run=false",
     "check:installs": "node scripts/check-installs.mjs",
     "check:examples": "node scripts/check-examples.mjs",
-    "check:oldest": "node scripts/check-oldest.mjs"
+    "check:oldest": "node scripts/check-oldest.mjs",
+    "setup:solid2": "npm ci --prefix tests/solid-2 --no-fund"
   },
   "publishConfig": {
     "access": "public"

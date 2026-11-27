@@ -1,0 +1,8 @@
+{
+  "name": "svifa-tests-solid-2",
+  "private": true,
+  "dependencies": {
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  }
+}

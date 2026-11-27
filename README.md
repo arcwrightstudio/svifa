@@ -343,7 +343,12 @@ function ReadingProgress() {
 }
 ```
 
-Solid 1.6 and later, SolidStart included.
+Solid 1.6 and later, SolidStart included. For Solid 2, import the same component and primitive from
+`@arcwrightstudio/svifa/solid2`:
+
+```tsx
+import { SmoothScroll, useSvifa } from '@arcwrightstudio/svifa/solid2'
+```
 
 ### Angular
 
@@ -842,6 +847,7 @@ only through their `style` property, which no policy restricts. This is tested i
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/vue'`   | `dist/vue.js`, for Vue and Nuxt (needs `vue`)          |
 | `import { smoothScroll } from '@arcwrightstudio/svifa/svelte'`| `dist/svelte.js`, for Svelte and SvelteKit (needs `svelte`) |
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/solid'` | `dist/solid.js`, for Solid (needs `solid-js`)          |
+| `import { SmoothScroll } from '@arcwrightstudio/svifa/solid2'` | `dist/solid2.js`, for Solid 2 (needs `solid-js` 2)    |
 | `import { provideSmoothScroll } from '@arcwrightstudio/svifa/angular'` | `dist/angular.js`, for Angular (needs `@angular/core`) |
 | `import SmoothScroll from '@arcwrightstudio/svifa/astro'`     | `astro/SmoothScroll.astro`, for Astro                  |
 

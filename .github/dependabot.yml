@@ -15,6 +15,20 @@ updates:
       # Node's types stay on a long-term support line, so code that needs a newer Node than CI tests on does not type check
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # the project's own solid-js stays on Solid 1, for the /solid entry; Solid 2 is in tests/solid-2
+      - dependency-name: solid-js
+        update-types: [version-update:semver-major]
+    labels: [dependencies]
+
+  - package-ecosystem: npm
+    directory: /tests/solid-2
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      solid-2:
+        patterns: ['*']
     labels: [dependencies]
 
   - package-ecosystem: github-actions
@@ -40,6 +54,9 @@ updates:
     ignore:
       # Node's types stay on a long-term support line, as above
       - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      # the Solid example shows the Solid 1 entry
+      - dependency-name: solid-js
         update-types: [version-update:semver-major]
     labels: [dependencies]
 

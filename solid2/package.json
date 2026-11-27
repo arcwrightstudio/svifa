@@ -1,0 +1,6 @@
+{
+  "main": "../dist/solid2.cjs",
+  "module": "../dist/solid2.js",
+  "types": "../dist/solid2.d.ts",
+  "sideEffects": false
+}

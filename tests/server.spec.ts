@@ -7,7 +7,8 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { otherVersion } from './app'
 import { build, type BuildOptions, type Plugin } from 'esbuild'
 import { compile } from 'svelte/compiler'
 import { expect, test } from './fixtures'
@@ -105,4 +106,17 @@ test('Solid: SmoothScroll renders what it holds', async () => {
     export default renderToString(() => createComponent(SmoothScroll, { lerp: 0.08, get children() { return 'held' } }))`
   )
   expect(html).toBe('held')
+})
+
+test('Solid 2: SmoothScroll renders what it holds', async () => {
+  process.env.SVIFA_SOLID2_DIR ??= fileURLToPath(new URL('solid-2/node_modules', import.meta.url))
+  const html = await render(
+    'solid2',
+    `import { createComponent } from 'solid-js'
+    import { renderToString } from '@solidjs/web'
+    import { SmoothScroll } from '../src/solid2'
+    export default renderToString(() => createComponent(SmoothScroll, { lerp: 0.08, get children() { return 'held' } }))`,
+    { plugins: otherVersion('solid2', ['solid-js', '@solidjs/web']) }
+  )
+  expect(html).toContain('held')
 })
