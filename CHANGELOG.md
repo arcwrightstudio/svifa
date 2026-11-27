@@ -6,6 +6,7 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ### Added
 
+- Switching guides in the README, one for each library it compares Svifa with.
 - Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
 
 ### Fixed

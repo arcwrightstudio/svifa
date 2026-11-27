@@ -46,7 +46,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   file.
 
 Every claim here is checked by the tests, which run in Chromium, Firefox and WebKit and drive the frame clock at 60 to 1000 Hz, and
-the motion was measured frame by frame on a 254 Hz screen. If a site already uses a smooth scroll library, switching is usually
+the motion was measured frame by frame on a 254 Hz screen. If a site already uses a smooth scroll library, [switching](#switching-to-svifa) is usually
 two lines: the import and the constructor.
 
 ## How it compares
@@ -79,6 +79,108 @@ includes its CSS file and differs a little from its script build's).
 | Runtime dependencies                                                                | None                                      | None                                                                          | Lenis 1.3.17                            | None                                                             | core-js, tslib                                                  |
 | License                                                                             | MIT                                       | MIT                                                                           | MIT                                     | GSAP's own no-charge license                                     | MIT                                                             |
 | Latest release                                                                      | This one                                  | 15 October 2026                                                               | 15 January 2026                         | 13 April 2026                                                    | 5 June 2023                                                     |
+
+## Switching to Svifa
+
+What each library calls a thing, and what Svifa calls it.
+
+<details>
+<summary><strong>From Lenis</strong></summary>
+
+```js
+// Lenis
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+const lenis = new Lenis({ autoRaf: true, anchors: true })
+
+// Svifa: it runs its own frame loop, only while something moves
+import Svifa from '@arcwrightstudio/svifa'
+import '@arcwrightstudio/svifa/svifa.css'
+const svifa = new Svifa({ anchors: true })
+```
+
+| Lenis                                         | Svifa                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| `wrapper`, `content`                          | `scroller` (what it holds is found by itself)                           |
+| `orientation: 'horizontal'`                   | `axis: 'horizontal'`, or `'both'` for both ways at once                 |
+| `lerp`, `duration`, `easing`, `anchors`       | the same names                                                          |
+| `smoothWheel`                                 | `wheel`                                                                 |
+| `wheelMultiplier`                             | `wheelSpeed`                                                            |
+| `allowNestedScroll`                           | `nested`: boxes glide by default; `'native'` leaves them to the browser |
+| `prevent`, `data-lenis-prevent`               | `native`, `data-svifa-native`                                           |
+| `overscroll`                                  | `chain`, on a scrolling element                                         |
+| `respectReducedMotion`                        | `reducedMotion`                                                         |
+| `autoRaf: false` and `raf(time)`              | the same                                                                |
+| `autoResize`, `resize()`                      | not needed: sizes are measured as they are                              |
+| `autoToggle`                                  | not needed: a scroller with `overflow: hidden` is left alone            |
+| `lenis/snap`                                  | `snap: true`, with the page's own CSS `scroll-snap-type`                |
+| `stop()`, `start()`, `destroy()`, `on`, `off` | the same names                                                          |
+| `scrollTo(target, { onComplete })`            | `await svifa.scrollTo(target)`, which resolves `false` if taken over    |
+| `reset()` before another scroll               | not needed: a scroll Svifa did not make takes over                      |
+| `targetScroll`                                | `target`                                                                |
+| `isScrolling`                                 | `isGliding`                                                             |
+| `velocity`                                    | `velocity`, in pixels a second                                          |
+
+Svifa has no counterpart for `infinite`, `syncTouch` (touch scrolling stays the browser's) or `virtualScroll`. With GSAP's
+ScrollTrigger, drive Svifa from GSAP's ticker:
+
+```js
+const svifa = new Svifa({ autoRaf: false })
+svifa.on('scroll', ScrollTrigger.update)
+gsap.ticker.add((time) => svifa.raf(time * 1000))
+gsap.ticker.lagSmoothing(0)
+```
+
+In React, `<ReactLenis root>` becomes `<SmoothScroll>` and `useLenis` becomes `useSvifa`.
+
+</details>
+
+<details>
+<summary><strong>From Locomotive Scroll</strong></summary>
+
+Locomotive Scroll 5 is built on Lenis, so what it passes in `lenisOptions` maps as above. `scrollTo`, `stop`, `start` and `destroy`
+keep their names. Its scroll detection and parallax (`data-scroll`, `data-scroll-speed`) have no counterpart: Svifa moves the real
+scroll position, so `IntersectionObserver` and CSS scroll-driven animations can do that work.
+
+</details>
+
+<details>
+<summary><strong>From GSAP ScrollSmoother</strong></summary>
+
+`ScrollSmoother.create({ smooth: 1 })` and its two wrapper elements become `new Svifa()` on the page as it is.
+
+| ScrollSmoother                  | Svifa                                                         |
+| ------------------------------- | ------------------------------------------------------------- |
+| `smooth` (seconds)              | `lerp` (see [Tuning the feel](#tuning-the-feel)), or `duration` |
+| `wrapper`, `content`            | not needed                                                    |
+| `scrollTo(target, true)`        | `scrollTo(target)`                                            |
+| `scrollTop()`                   | `scroll`                                                      |
+| `getVelocity()`                 | `velocity`                                                    |
+| `paused(true)`, `paused(false)` | `stop()`, `start()`                                           |
+| `onUpdate`                      | `on('scroll', listener)`                                      |
+| `kill()`                        | `destroy()`                                                   |
+
+`effects` (`data-speed`, `data-lag`) has no counterpart. ScrollTrigger reads the real scroll position, which Svifa moves.
+
+</details>
+
+<details>
+<summary><strong>From Smooth Scrollbar</strong></summary>
+
+`Scrollbar.init(element, { damping: 0.1 })` becomes `new Svifa({ scroller: element, lerp: 0.1 })`, on an element that scrolls
+(`overflow: auto`).
+
+| Smooth Scrollbar          | Svifa                                                              |
+| ------------------------- | ------------------------------------------------------------------ |
+| `damping`                 | `lerp`                                                             |
+| `addListener(listener)`   | `on('scroll', listener)`                                           |
+| `scrollTo(x, y, ms)`      | `scrollTo({ x, y }, { duration: ms / 1000 })`, with `axis: 'both'` |
+| `scrollIntoView(element)` | `scrollTo(element)`                                                |
+| `destroy()`               | `destroy()`                                                        |
+
+The scroll bar is the browser's own, styled with CSS (`scrollbar-width`, `scrollbar-color`).
+
+</details>
 
 ## Try it
 
