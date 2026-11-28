@@ -16,6 +16,10 @@ export interface Report {
   direction: -1 | 0 | 1
 }
 
+/** A position on a scroller that goes round every `limit` pixels, brought to the same place between 0 and `limit`. */
+export const around = (at: number, limit: number): number =>
+  limit > 0 && (at < 0 || at > limit) ? ((at % limit) + limit) % limit : at
+
 /** One axis of the scroller as Svifa glides it: where the content is drawn, where it is heading, and the glide under way. */
 export class Track {
   value: number // where the content is drawn
@@ -44,7 +48,8 @@ export class Track {
 
   constructor(
     readonly area: Scroller,
-    readonly report: Report
+    readonly report: Report,
+    readonly loops = false // it goes round from its end to its start (the infinite option)
   ) {
     this.value = this.goal = area.position
   }
@@ -56,7 +61,22 @@ export class Track {
 
   /** Where it is heading: the end of the glide under way, or where it is when nothing glides. */
   get target(): number {
-    return this.motion ? this.goal : this.scroll
+    if (!this.motion) return this.scroll
+    return this.loops ? around(this.goal, this.area.limit) : this.goal
+  }
+
+  /** Moves the glide under way, and everything it is measured by, `by` pixels along: one round of a scroller that goes round. */
+  shift(by: number): void {
+    this.value += by
+    this.goal += by
+    this.lastValue += by
+    this.blendFrom += by
+    this.blendTo += by
+    this.moved = true
+    const motion = this.motion
+    if (!motion) return
+    motion.to += by
+    if (motion.kind === 'timed') motion.from += by
   }
 }
 

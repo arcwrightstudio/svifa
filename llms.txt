@@ -152,6 +152,7 @@ onMount, afterNextRender or a script tag, then `svifa.destroy()`.
 | subpixel | true | Draw between whole pixels while gliding, on blocks Svifa chooses; or a selector, a list or a function naming them; false for whole pixels (see below). |
 | anchors | false | true, or scrollTo options: glide to same-page links (#id, #, #top). Adds a history entry, sends hashchange, moves keyboard focus for a link pressed from the keyboard. |
 | snap | false | Glide to the snap points the page sets in CSS (scroll-snap-type, scroll-snap-align). The wheel goes as far as it would and rests on the nearest point; mandatory: one notch or swipe moves one point; proximity: rests on a point only within a third of the visible area. scrollTo and same-page links rest on the nearest point. scroll-padding, scroll-margin, scroll-snap-stop and areas longer than the visible area are honoured; every rest is where the browser itself would rest. |
+| infinite | false | The wheel and scrollTo go round from the end to the start and back; scrollTo takes the shorter way. Repeat the first visible area of the content at its end. Keyboard, scroll bar and touch stop at the ends; snapping is left to the browser. |
 | reducedMotion | true | Follow prefers-reduced-motion. |
 | autoRaf | true | false to call svifa.raf(time) from your own loop (GSAP: gsap.ticker.add((t) => svifa.raf(t * 1000))). |
 
@@ -166,7 +167,7 @@ A number that is not finite is taken as its default.
   view first). Resolves true on arrival, false if something else moved the scroller, the wheel or a later scrollTo took over, Svifa
   is stopped, or the target is missing (with a warning). Never rejects.
 - lock() / unlock(): hold only the wheel; a glide under way, scrollTo, the keyboard and the scroll bar go on. isLocked says so.
-- configure(changes): change lerp, duration, easing, wheel, wheelSpeed, nested, native, chain, anchors, snap while running
+- configure(changes): change lerp, duration, easing, wheel, wheelSpeed, input, nested, native, chain, anchors, snap while running
   (duration: undefined goes back to lerp). Other options are fixed at creation.
 - stop() / start(): hold the scroller for a dialog; with svifa.css the keyboard and the scroll bar are held too, and the scroll
   bar's room is kept so nothing shifts.
@@ -177,10 +178,10 @@ A number that is not finite is taken as its default.
 ## Properties
 
 scroll (current position: exact while gliding, the browser's at rest), target, limit (measured now), progress (0..1), velocity
-(px/s), direction (1, -1, 0), isGliding, isStopped, element (<html> for the page), axis, options (read only); x and y, each axis on
+(px/s), direction (1, -1, 0), isGliding, isStopped, isLocked, element (<html> for the page), axis, options (read only); x and y, each axis on
 its own ({ scroll, target, limit, progress, velocity, direction }, null for an axis it does not move); both ways, the single-axis
 properties are the vertical axis. Exports: Svifa (default and named), easeOut, version; types SvifaOptions, ScrollToOptions,
-TunableOptions, SvifaTarget, Point, AxisState, Easing, Axis, SvifaEvent, ResolvedOptions. Entries: /react, /vue, /svelte, /solid, /solid2,
+TunableOptions, Movement, SvifaTarget, Point, AxisState, Easing, Axis, SvifaEvent, ResolvedOptions. Entries: /react, /vue, /svelte, /solid, /solid2,
 /angular, /astro, /svifa.css.
 
 ## Events and classes

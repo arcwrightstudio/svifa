@@ -28,7 +28,7 @@ const SvifaContext = createContext<Svifa | null>(null)
 /**
  * Smooth scrolling as a component. Render it once, near the root (in Next.js, in the root layout); its props are Svifa's options.
  * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it
- * made, and one taken off goes back to its default; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `reducedMotion` or
+ * made, and one taken off goes back to its default; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or
  * `autoRaf` makes it again. Anything rendered inside it
  * reaches the Svifa with `useSvifa`.
  *
@@ -66,7 +66,7 @@ export function useSvifa(onScroll?: (svifa: Svifa) => void): Svifa | null {
 // retuned in place. A `subpixel` list or function is read through the latest one given, so a new one on each render (an inline
 // arrow) is not a change.
 function useMadeSvifa(options: Omit<SmoothScrollProps, 'children'>) {
-  const { scroller, axis, subpixel, reducedMotion, autoRaf } = options
+  const { scroller, axis, subpixel, infinite, reducedMotion, autoRaf } = options
   const [svifa, setSvifa] = useState<Svifa | null>(null)
   const latest = useRef(options)
   useEffect(() => {
@@ -79,13 +79,21 @@ function useMadeSvifa(options: Omit<SmoothScrollProps, 'children'>) {
     const ref = scroller && scroller !== window && !('nodeType' in scroller) && 'current' in scroller
     const target = ref ? (scroller.current ?? undefined) : (scroller as Window | Element | undefined)
     const source = subpixelOf(() => latest.current.subpixel)
-    const made = new Svifa({ ...feelOf(latest.current), scroller: target, axis, subpixel: source, reducedMotion, autoRaf })
+    const made = new Svifa({
+      ...feelOf(latest.current),
+      scroller: target,
+      axis,
+      subpixel: source,
+      infinite,
+      reducedMotion,
+      autoRaf,
+    })
     setSvifa(made)
     return () => {
       made.destroy()
       setSvifa(null)
     }
-  }, [scroller, axis, named, reducedMotion, autoRaf])
+  }, [scroller, axis, named, infinite, reducedMotion, autoRaf])
 
   useEffect(() => {
     svifa?.configure(feelOf(options))

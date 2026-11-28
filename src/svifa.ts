@@ -6,7 +6,7 @@ import { placesPerPixel, Scroller } from './scroller'
 import { ahead, inReach, nearest, placesAhead, same, snapTypeOf, spotsOf, stopOn, type SnapType } from './snap'
 import { Subpixel, type Source } from './subpixel'
 import { positionOf, resolve, reveal } from './target'
-import { AxisView, Track } from './track'
+import { around, AxisView, Track } from './track'
 import type {
   Movement,
   Axis,
@@ -211,6 +211,7 @@ export class Svifa {
       subpixel: subpixelOr(options.subpixel),
       anchors: options.anchors ?? false,
       snap: options.snap === true,
+      infinite: options.infinite === true,
       reducedMotion: options.reducedMotion ?? true,
       autoRaf: options.autoRaf ?? true,
     }
@@ -226,7 +227,7 @@ export class Svifa {
     // both ways: the same element, read and moved sideways as well
     const areas = [this.area]
     if (axis === 'both') areas.push(new Scroller(this.area.isPage ? window : this.area.root, 'horizontal'))
-    this.tracks = areas.map((area, i) => new Track(area, i === 0 ? this : { velocity: 0, direction: 0 }))
+    this.tracks = areas.map((area, i) => new Track(area, i === 0 ? this : { velocity: 0, direction: 0 }, this.settings.infinite))
     this.main = this.tracks[0]
     this.views = new Map(this.tracks.map((track) => [track, new AxisView(track)]))
     // Drawing between pixels needs the translate property (every browser since 2022); without it, and for a right-to-left horizontal
@@ -500,6 +501,7 @@ export class Svifa {
       if (track.value !== before[i]) report.direction = track.value > before[i] ? 1 : -1
     }
 
+    if (this.settings.infinite) for (const track of this.tracks) this.goRound(track)
     const aimed = this.tracks.map((track) => track.motion?.to)
     const learned = this.draw(done)
     const finished: Track[] = []
@@ -632,6 +634,11 @@ export class Svifa {
         continue
       }
       const from = this.fromScrollTo ? track.value : track.goal
+      if (track.loops && limit > 0) {
+        goals[i] = from + turn * this.settings.wheelSpeed
+        chained = false
+        continue
+      }
       const goal = Math.min(Math.max(from + turn * this.settings.wheelSpeed, 0), limit)
       // at its start or end the wheel goes on to whatever is around the scroller, as the browser's own scrolling does
       if (!(goal === from && (turn > 0 ? track.value >= limit - 0.5 : track.value <= 0.5))) chained = false
@@ -817,7 +824,7 @@ export class Svifa {
 
   // How the scroller snaps when Svifa snaps it (the `snap` option, and CSS it can read), or null.
   private snapping(): SnapType | null {
-    return this.settings.snap ? snapTypeOf(this.area.snapType, this.area.root) : null
+    return this.settings.snap && !this.settings.infinite ? snapTypeOf(this.area.snapType, this.area.root) : null
   }
 
   // Puts each goal of a move on an axis that snaps where the browser would rest the scroller for it, as it does a move of its own.
@@ -1007,7 +1014,11 @@ export class Svifa {
       if (found === undefined) return undefined
       const by =
         typeof offset === 'object' && offset !== null ? (area.horizontal ? offset.x : offset.y) : isMain ? offset : undefined
-      return Math.min(Math.max(found + finiteOr(by, 0), 0), area.measure())
+      const limit = area.measure()
+      const goal = Math.min(Math.max(found + finiteOr(by, 0), 0), limit)
+      // going round, the shorter way there
+      const gap = goal - track.value
+      return track.loops && Math.abs(gap) > limit / 2 ? goal - Math.sign(gap) * limit : goal
     })
   }
 
@@ -1056,7 +1067,8 @@ export class Svifa {
         track.lastOffset = track.area.drawnAt(track.value) - track.value
         track.blendTo = Number.NaN
       }
-      const to = this.between ? track.area.restingPlace(goal) : goal
+      if (track.loops) track.area.measure()
+      const to = this.between ? this.restingGoal(track, goal) : goal
       if (how.duration !== undefined) {
         track.motion = { kind: 'timed', from: track.value, to, duration: how.duration, easing: how.easing ?? easeOut, elapsed: 0 }
       } else {
@@ -1066,6 +1078,21 @@ export class Svifa {
     this.settle = this.between ? this.layer?.settle : undefined
     this.mark()
     this.run(since)
+  }
+
+  // A glide on a scroller that goes round, drawn past one of its ends, carries on from the other.
+  private goRound(track: Track) {
+    if (!track.motion) return
+    const by = around(track.value, track.area.limit) - track.value
+    if (by !== 0) track.shift(by)
+  }
+
+  // The place on the browser's grid a glide drawn between pixels rests on for `goal`: on a scroller that goes round, in whichever
+  // round the goal is.
+  private restingGoal(track: Track, goal: number) {
+    if (!track.loops) return track.area.restingPlace(goal)
+    const near = around(goal, track.area.limit)
+    return track.area.restingPlace(near) + (goal - near)
   }
 
   // Moves one axis's glide on by `dt` seconds. Returns whether it is at its end (an axis at rest is too).
@@ -1093,6 +1120,8 @@ export class Svifa {
   // draw it on the same device pixel as its end.
   private arrived(track: Track, to: number) {
     if (this.settle !== undefined) return Math.abs(to - track.value) <= this.settle
+    // on its way past an end of a scroller that goes round, it is not there yet
+    if (track.loops && around(to, track.area.limit) !== to) return false
     return track.area.samePlace(track.value, to)
   }
 
@@ -1109,7 +1138,8 @@ export class Svifa {
     }
     const span = to - track.blendFrom
     const share = span === 0 ? 1 : Math.min(1, Math.max(0, (track.value - track.blendFrom) / span))
-    return track.value + track.blendOffset + (area.drawnAt(to) - to - track.blendOffset) * share
+    const end = track.loops ? around(to, area.limit) : to
+    return track.value + track.blendOffset + (area.drawnAt(end) - end - track.blendOffset) * share
   }
 
   // Draws every moving axis where it is now (an axis whose glide is `done` is put at its end). Returns, for each, whether this move
@@ -1123,11 +1153,13 @@ export class Svifa {
       // at its end, the scroller is put on the place it rests on, where the browser draws the content as the glide has it
       const at = this.between ? this.drawnPlace(track, motion.to) : track.value
       const shown = done[i] && this.between ? area.moveTo(motion.to, true, area.drawnAt(motion.to)) : area.moveTo(at, this.between)
-      if (done[i] && track.goal > area.limit - 1 && this.restOnEnd(track)) return shown
+      if (done[i] && !track.loops && track.goal > area.limit - 1 && this.restOnEnd(track)) return shown
       const actual = area.position
       // Held short of the place written, at the page's real end: the page ends nearer than it did when the glide began (its height is
       // not a whole pixel, or content went away). The glide ends where the page ends, and is never drawn past it.
-      if (area.short && actual >= area.measure() - 1) {
+      if (track.loops) {
+        // there is no end to hold it short of: past one it goes on from the other
+      } else if (area.short && actual >= area.measure() - 1) {
         track.goal = Math.min(track.goal, actual)
         motion.to = Math.min(motion.to, actual)
         track.value = Math.min(track.value, actual)
@@ -1167,7 +1199,7 @@ export class Svifa {
     for (const [i, track] of this.tracks.entries()) {
       const motion = track.motion
       if (!learned[i] || !this.between || !motion) continue
-      motion.to = track.area.restingPlace(track.goal)
+      motion.to = this.restingGoal(track, track.goal)
       if ((track.value - motion.to) * track.report.direction > 0) track.value = motion.to
     }
     return learned
@@ -1242,7 +1274,7 @@ export class Svifa {
     for (const [i, track] of this.tracks.entries()) {
       const goal = goals[i]
       if (goal === undefined) continue
-      track.area.moveTo(goal)
+      track.area.moveTo(track.loops ? around(goal, track.area.measure()) : goal)
       track.value = track.goal = track.written = track.area.position
       track.report.velocity = 0
     }

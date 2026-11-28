@@ -44,6 +44,7 @@ const PROPS = {
   subpixel: { type: [Boolean, String, Array, Function, Object] as PropType<SmoothScrollProps['subpixel']>, default: undefined },
   anchors: { type: [Boolean, Object] as PropType<SmoothScrollProps['anchors']>, default: undefined },
   snap: flag,
+  infinite: flag,
   reducedMotion: flag,
   autoRaf: flag,
 }
@@ -51,7 +52,7 @@ const PROPS = {
 /**
  * Smooth scrolling as a component. Render it once, near the root (in Nuxt, in `app.vue` or a layout); its props are Svifa's options.
  * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it
- * made; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `reducedMotion` or `autoRaf` makes it again. Anything inside it
+ * made; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it
  * reaches the Svifa with `useSvifa`. It renders only what it holds.
  *
  * @example
@@ -72,10 +73,10 @@ export const SmoothScroll: DefineSetupFnComponent<SmoothScrollProps> = defineCom
       takeOff()
       const scroller = unref(props.scroller)
       if (!mounted || scroller === null) return
-      const { axis, reducedMotion, autoRaf } = props
+      const { axis, infinite, reducedMotion, autoRaf } = props
       // a subpixel list or function is read through the props as they are, so a new one each time is no change
       const subpixel = subpixelOf(() => props.subpixel)
-      svifa.value = new Svifa({ ...feelOf(props), scroller, axis, subpixel, reducedMotion, autoRaf })
+      svifa.value = new Svifa({ ...feelOf(props), scroller, axis, subpixel, infinite, reducedMotion, autoRaf })
     }
     onMounted(() => {
       mounted = true
@@ -85,7 +86,10 @@ export const SmoothScroll: DefineSetupFnComponent<SmoothScrollProps> = defineCom
       mounted = false
       takeOff()
     })
-    watch(() => [unref(props.scroller), props.axis, subpixelKey(props.subpixel), props.reducedMotion, props.autoRaf], make)
+    watch(
+      () => [unref(props.scroller), props.axis, subpixelKey(props.subpixel), props.infinite, props.reducedMotion, props.autoRaf],
+      make
+    )
     // how it feels is retuned in place
     watch(
       () => feelOf(props),

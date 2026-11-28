@@ -149,6 +149,14 @@ export interface SvifaOptions {
   snap?: boolean
 
   /**
+   * Let the wheel and `scrollTo` go round: from the end on to the start, and back. The page repeats its first visible area at its end,
+   * so the two look alike, and Svifa moves between them unseen; `scrollTo` takes the shorter way. The keyboard, the scroll bar and
+   * touch stay the browser's own, which stop at the ends. Snapping is left to the browser.
+   * @default false
+   */
+  infinite?: boolean
+
+  /**
    * Follow the reader's reduced-motion setting: while it is on, the wheel is left to the browser and `scrollTo` moves at once.
    * @default true
    */

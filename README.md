@@ -39,7 +39,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   else that reads the scroll position work as they do without it.
 - **Out of the way.** The keyboard, the scroll bar, touch and find in page stay the browser's own, and any of them takes over from
   a scroll at once, as does any scroll Svifa did not make. A reader who asks for reduced motion gets the browser's own scrolling.
-- **Small and anywhere.** Plain JavaScript with no dependencies, about 16.1 kB minified and gzipped, and safe to import during server
+- **Small and anywhere.** Plain JavaScript with no dependencies, about 16.4 kB minified and gzipped, and safe to import during server
   rendering. Components for React, Vue, Svelte, Solid, Angular and Astro, so for Next.js, Nuxt and SvelteKit too. ES module,
   CommonJS and a `<script>` build, with TypeScript types.
 - **Ready for AI coding tools.** Every option is documented in the types, and [`llms.txt`](./llms.txt) holds the whole API in one
@@ -115,13 +115,16 @@ const svifa = new Svifa({ anchors: true })
 | `autoToggle`                                  | not needed: a scroller with `overflow: hidden` is left alone            |
 | `lenis/snap`                                  | `snap: true`, with the page's own CSS `scroll-snap-type`                |
 | `stop()`, `start()`, `destroy()`, `on`, `off` | the same names                                                          |
+| `lock()`, `unlock()`, `isLocked`              | the same names                                                          |
+| `virtualScroll`                               | `input`                                                                 |
+| `infinite`                                    | the same name                                                           |
 | `scrollTo(target, { onComplete })`            | `await svifa.scrollTo(target)`, which resolves `false` if taken over    |
 | `reset()` before another scroll               | not needed: a scroll Svifa did not make takes over                      |
 | `targetScroll`                                | `target`                                                                |
 | `isScrolling`                                 | `isGliding`                                                             |
 | `velocity`                                    | `velocity`, in pixels a second                                          |
 
-Svifa has no counterpart for `infinite`, `syncTouch` (touch scrolling stays the browser's) or `virtualScroll`. With GSAP's
+Svifa has no counterpart for `syncTouch` (touch scrolling stays the browser's). With GSAP's
 ScrollTrigger, drive Svifa from GSAP's ticker:
 
 ```js
@@ -599,6 +602,7 @@ new Svifa({ lerp: 0.08, anchors: { offset: -80 } })
 | `subpixel`      | `true`               | Draw the content between whole pixels while it glides, on elements Svifa chooses; or name the elements; `false` draws on whole pixels. See [Drawing between pixels](#drawing-between-pixels). |
 | `anchors`       | `false`              | Glide to same-page links when they are clicked. `true`, or `scrollTo` options for every such glide. See [Same-page links](#same-page-links).                                                                  |
 | `snap`          | `false`              | Glide to the snap points the page sets in CSS (`scroll-snap-type`). See [Scroll snapping](#scroll-snapping).                                                                                                  |
+| `infinite`      | `false`              | Let the wheel and `scrollTo` go round, from the end on to the start and back. See [Going round](#going-round).                                                                                                 |
 | `reducedMotion` | `true`               | Follow the reader's reduced-motion setting: while it is on, the wheel is the browser's and `scrollTo` moves at once.                                                                                          |
 | `autoRaf`       | `true`               | Run Svifa's own frame loop, which runs only while something moves. `false` to call `svifa.raf(time)` from your own loop.                                                                                      |
 
@@ -864,6 +868,17 @@ back when it rests, so it never moves the scroller afterwards. The keyboard, the
 
 Without `snap`, a scroller that snaps is left to the browser: the wheel scrolls it as the browser does, and `scrollTo` moves at
 once. So is a scroller in a vertical writing mode, with or without it.
+
+## Going round
+
+```js
+const svifa = new Svifa({ infinite: true })
+```
+
+With `infinite`, the wheel goes from the end on to the start and back, and `scrollTo` takes the shorter way. Repeat the first
+visible area of the content at its end, so that the position at the end looks like the position at the start: Svifa moves between
+the two unseen. `scroll` and `progress` count within one round. The keyboard, the scroll bar and touch stay the browser's own and
+stop at the ends, and a scroller that snaps is left to the browser.
 
 ## Your own frame loop
 

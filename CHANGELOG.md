@@ -6,6 +6,10 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ### Added
 
+- `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling
+  go on.
+- `infinite`: the wheel and `scrollTo` go round, from the end of the content on to its start and back.
+- `input`: sees every movement of the wheel before Svifa uses it, to change it or leave it to the browser.
 - Switching guides in the README, one for each library it compares Svifa with.
 - Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
 
@@ -24,14 +28,6 @@ Svifa follows [semantic versioning](https://semver.org).
 - `configure({ wheel: true })` now reaches the scrolling boxes inside, and `configure({ native })` those already found.
 - On an element scroller, a `scrollTo` selector takes a match inside the element before one elsewhere on the page.
 - On a scroller moved both ways in a browser without `behavior: 'instant'`, `destroy` puts its own `scroll-behavior` back.
-
-## 1.3.0
-
-### Added
-
-- `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling
-  go on.
-- `input`: sees every movement of the wheel before Svifa uses it, to change it or leave it to the browser.
 
 ## 1.2.0
 
