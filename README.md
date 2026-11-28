@@ -39,7 +39,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   else that reads the scroll position work as they do without it.
 - **Out of the way.** The keyboard, the scroll bar, touch and find in page stay the browser's own, and any of them takes over from
   a scroll at once, as does any scroll Svifa did not make. A reader who asks for reduced motion gets the browser's own scrolling.
-- **Small and anywhere.** Plain JavaScript with no dependencies, about 15.8 kB minified and gzipped, and safe to import during server
+- **Small and anywhere.** Plain JavaScript with no dependencies, about 16.1 kB minified and gzipped, and safe to import during server
   rendering. Components for React, Vue, Svelte, Solid, Angular and Astro, so for Next.js, Nuxt and SvelteKit too. ES module,
   CommonJS and a `<script>` build, with TypeScript types.
 - **Ready for AI coding tools.** Every option is documented in the types, and [`llms.txt`](./llms.txt) holds the whole API in one
@@ -592,6 +592,7 @@ new Svifa({ lerp: 0.08, anchors: { offset: -80 } })
 | `easing`        | exponential ease-out | The curve of a timed glide: a function from the share of the time gone (0 to 1) to the share of the distance covered.                                                                                          |
 | `wheel`         | `true`               | Glide the mouse wheel and the trackpad. `false` leaves them to the browser; `scrollTo` still glides.                                                                                                           |
 | `wheelSpeed`    | `1`                  | Multiplies every wheel and trackpad movement.                                                                                                                                                                  |
+| `input`         | none                 | `(movement) => boolean \| void`. Sees every movement of the wheel first: change `movement.x` and `movement.y` (pixels), or return `false` to leave it to the browser. |
 | `nested`        | `true`               | How the wheel moves a scrolling box inside the scroller (a menu, a code sample, a chat log) while the box can move that way: `true` glides it as the scroller glides, `'native'` leaves it to the browser, `false` glides the scroller over it, and a function decides for each box. See [Scrolling boxes inside](#scrolling-boxes-inside). |
 | `native`        | none                 | `(element) => boolean`. Elements whose wheel turns are always left to the browser.                                                                                                                             |
 | `chain`         | `true`               | For a scrolling element: once it is at its start or end, the wheel carries on to the page around it, as the browser's own scrolling does.                                                                    |
@@ -641,8 +642,8 @@ moves at once and resolves `true`.
 
 ### `configure(changes)`
 
-Changes how Svifa feels while it runs: `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `nested`, `native`, `chain`, `anchors`
-and `snap`. Each one given replaces the one in use, from the next glide or wheel turn; `duration: undefined` goes back to gliding by
+Changes how Svifa feels while it runs: `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `input`, `nested`, `native`, `chain`,
+`anchors` and `snap`. Each one given replaces the one in use, from the next glide or wheel turn; `duration: undefined` goes back to gliding by
 `lerp`, and a number that is not a finite one leaves that option as it was. `scroller`, `axis`, `subpixel`, `reducedMotion` and
 `autoRaf` belong to the scroller itself: to change them, destroy Svifa and make it again. See [Tuning the feel](#tuning-the-feel).
 

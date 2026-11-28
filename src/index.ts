@@ -7,6 +7,7 @@ export type {
   Axis,
   AxisState,
   Easing,
+  Movement,
   Point,
   SvifaEvent,
   SvifaOptions,

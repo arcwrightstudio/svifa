@@ -31,6 +31,7 @@ Svifa follows [semantic versioning](https://semver.org).
 
 - `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling
   go on.
+- `input`: sees every movement of the wheel before Svifa uses it, to change it or leave it to the browser.
 
 ## 1.2.0
 

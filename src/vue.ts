@@ -37,6 +37,7 @@ const PROPS = {
   easing: Function as PropType<SmoothScrollProps['easing']>,
   wheel: flag,
   wheelSpeed: Number,
+  input: Function as PropType<SmoothScrollProps['input']>,
   nested: { type: [Boolean, String, Function] as PropType<SmoothScrollProps['nested']>, default: undefined },
   native: Function as PropType<SmoothScrollProps['native']>,
   chain: flag,
@@ -49,7 +50,7 @@ const PROPS = {
 
 /**
  * Smooth scrolling as a component. Render it once, near the root (in Nuxt, in `app.vue` or a layout); its props are Svifa's options.
- * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it
+ * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it
  * made; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `reducedMotion` or `autoRaf` makes it again. Anything inside it
  * reaches the Svifa with `useSvifa`. It renders only what it holds.
  *

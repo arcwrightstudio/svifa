@@ -82,6 +82,15 @@ export interface SvifaOptions {
   nested?: boolean | 'native' | ((box: Element) => boolean | 'native' | TunableOptions)
 
   /**
+   * Sees every movement of the wheel before Svifa uses it. Change `x` and `y` (in pixels) to change how far it goes, or return
+   * `false` to leave this one to the browser. Asked by the Svifa that moves for it: for a box inside, the box's.
+   *
+   * @example
+   * new Svifa({ input: (movement) => !movement.event.shiftKey }) // turns with Shift held stay the browser's own
+   */
+  input?: (movement: Movement) => boolean | void
+
+  /**
    * Elements whose wheel turns are always left to the browser: return `true` for them. Elements with a `data-svifa-native` attribute,
    * and everything inside them, always are.
    */
@@ -152,10 +161,17 @@ export interface SvifaOptions {
   autoRaf?: boolean
 }
 
+/** A movement the reader made, as the `input` option sees it: `x` and `y` in pixels, which it may change, and the event behind it. */
+export interface Movement {
+  x: number
+  y: number
+  readonly event: Event
+}
+
 /** The options `configure` can change while Svifa runs: how it feels, as opposed to what it scrolls. */
 export type TunableOptions = Pick<
   SvifaOptions,
-  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'nested' | 'native' | 'chain' | 'anchors' | 'snap'
+  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'input' | 'nested' | 'native' | 'chain' | 'anchors' | 'snap'
 >
 
 /** Options for one glide made with `scrollTo`. */

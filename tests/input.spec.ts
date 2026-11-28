@@ -47,3 +47,72 @@ test.describe('lock', () => {
     expect(await page.evaluate(() => (window as any).g.isLocked)).toBe(false)
   })
 })
+
+test.describe('the input option', () => {
+  test('changes a movement before Svifa uses it', async ({ page }) => {
+    await open(page)
+    await page.evaluate(() => {
+      const w = window as any
+      w.seen = []
+      w.g = new w.Svifa({
+        autoRaf: false,
+        input: (movement: any) => {
+          w.seen.push([movement.x, movement.y, movement.event.type])
+          movement.y *= 3
+        },
+      })
+      w.wheel(window, 100)
+    })
+    expect((await settle(page)).at(-1)).toBe(300)
+    expect(await page.evaluate(() => (window as any).seen)).toEqual([[0, 100, 'wheel']])
+  })
+
+  test('leaves a movement to the browser when it returns false', async ({ page }) => {
+    await open(page)
+    const result = await page.evaluate(() => {
+      const w = window as any
+      const g = new w.Svifa({ autoRaf: false, input: ({ event }: any) => !event.shiftKey })
+      const left = w.wheel(window, 100, { shiftKey: true })
+      const gliding = g.isGliding
+      const taken = w.wheel(window, 100)
+      return { left, gliding, taken }
+    })
+    expect(result).toEqual({ left: false, gliding: false, taken: true })
+  })
+
+  test('is set and taken off by configure, and reaches the boxes inside', async ({ page }) => {
+    await open(
+      page,
+      '<div class="tall"><div id="box" style="height: 200px; overflow: auto"><div style="height: 2000px"></div></div></div>'
+    )
+    const result = await page.evaluate(async () => {
+      const w = window as any
+      const g = new w.Svifa({ autoRaf: false })
+      await new Promise((done) => setTimeout(done, 1200))
+      g.configure({ input: () => false })
+      const box = document.getElementById('box')
+      const off = [w.wheel(window, 100), w.wheel(box, 100)]
+      g.configure({ input: undefined })
+      return { off, on: [w.wheel(box, 100), w.wheel(window, 100)] }
+    })
+    expect(result).toEqual({ off: [false, false], on: [true, true] })
+  })
+
+  test('one that throws is reported, and the movement is taken as it came', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await open(page)
+    await page.evaluate(() => {
+      const w = window as any
+      w.g = new w.Svifa({
+        autoRaf: false,
+        input: () => {
+          throw new Error('input broke')
+        },
+      })
+      w.wheel(window, 100)
+    })
+    expect((await settle(page)).at(-1)).toBe(100)
+    await expect.poll(() => errors).toContain('input broke')
+  })
+})

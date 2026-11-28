@@ -8,6 +8,7 @@ import { Subpixel, type Source } from './subpixel'
 import { positionOf, resolve, reveal } from './target'
 import { AxisView, Track } from './track'
 import type {
+  Movement,
   Axis,
   AxisState,
   Easing,
@@ -35,7 +36,8 @@ type Turn = { turn: number; sideways: boolean }
 type OlderMediaQueryList = { addListener(listener: () => void): void; removeListener(listener: () => void): void }
 
 /** The options as Svifa uses them, every default filled in. */
-type Settings = Required<Omit<SvifaOptions, 'scroller' | 'duration' | 'native'>> & Pick<SvifaOptions, 'duration' | 'native'>
+type Settings = Required<Omit<SvifaOptions, 'scroller' | 'duration' | 'input' | 'native'>> &
+  Pick<SvifaOptions, 'duration' | 'input' | 'native'>
 /** The options in use, every default filled in (read only: change them with `configure`). */
 export type ResolvedOptions = Readonly<Settings>
 
@@ -59,7 +61,7 @@ let forBox = false
 const READY_BOXES = 64
 
 // The options a Svifa made for a box takes from the one that made it, now and whenever they change.
-const PASSED = ['lerp', 'duration', 'easing', 'wheel', 'wheelSpeed', 'nested', 'native', 'snap'] as const
+const PASSED = ['lerp', 'duration', 'easing', 'wheel', 'wheelSpeed', 'input', 'nested', 'native', 'snap'] as const
 
 const SIDEWAYS = new Set(['auto', 'scroll', 'overlay'])
 
@@ -106,6 +108,12 @@ const subpixelOr = (value: unknown): Settings['subpixel'] => {
 // The nested option as given, or gliding boxes for anything that is not one of its forms.
 const nestedOr = (value: unknown): Nested =>
   value === false || value === 'native' || typeof value === 'function' ? (value as Nested) : true
+
+// An error from a function the page handed over, reported as an uncaught one of its own, so what Svifa was doing carries on.
+const complain = (error: unknown) =>
+  void setTimeout(() => {
+    throw error
+  })
 
 // An easing given as an option, or the fallback when it is not a function (a script build is given whatever a page passes).
 const easingOr = (value: Easing | undefined, fallback: Easing) => (typeof value === 'function' ? value : fallback)
@@ -196,6 +204,7 @@ export class Svifa {
       easing: easingOr(options.easing, easeOut),
       wheel: options.wheel ?? true,
       wheelSpeed: finiteOr(options.wheelSpeed, 1),
+      input: options.input,
       nested: nestedOr(options.nested),
       native: options.native,
       chain: options.chain ?? true,
@@ -400,6 +409,7 @@ export class Svifa {
     if ('easing' in changes) settings.easing = easingOr(changes.easing, easeOut)
     if ('wheel' in changes) settings.wheel = changes.wheel !== false
     if ('wheelSpeed' in changes) settings.wheelSpeed = finiteOr(changes.wheelSpeed, settings.wheelSpeed)
+    if ('input' in changes) settings.input = changes.input
     if ('nested' in changes) settings.nested = nestedOr(changes.nested)
     if ('native' in changes) settings.native = changes.native
     if ('chain' in changes) settings.chain = changes.chain !== false
@@ -574,7 +584,7 @@ export class Svifa {
 
     const root = this.area.root
     const delta = wheelDelta(event, { width: root.clientWidth, height: root.clientHeight })
-    const turns = this.tracks.length > 1 ? this.turnsBoth(event, delta) : this.turnOne(delta)
+    let turns = this.turnsOf(event, delta)
     // a box inside that can still move the way the wheel turned takes it itself: also a sideways turn, which a scroller that moves
     // only up and down leaves alone
     const sideways = Math.abs(delta.x) > Math.abs(delta.y) ? [{ turn: delta.x, sideways: true }] : null
@@ -584,6 +594,12 @@ export class Svifa {
       if (inside === null) continue
       if (inside !== 'native') this.passOn(inside, event)
       return
+    }
+    // the page's own say, now that the movement is this Svifa's: it may change it, or leave it to the browser
+    if (this.settings.input && !holding) {
+      const movement = { x: delta.x, y: delta.y, event }
+      if (!this.admits(movement)) return
+      turns = this.turnsOf(event, movement)
     }
     if (!turns) return
 
@@ -812,6 +828,25 @@ export class Svifa {
       track.rests.clear()
       goals[i] = this.browserRest(track, goal)
     }
+  }
+
+  // What the input option says of a movement. One that throws is reported, and the movement taken as it came.
+  private admits(movement: Movement) {
+    const came = { x: movement.x, y: movement.y }
+    try {
+      if (this.settings.input?.(movement) === false) return false
+      movement.x = finiteOr(movement.x, came.x)
+      movement.y = finiteOr(movement.y, came.y)
+    } catch (error) {
+      Object.assign(movement, came)
+      complain(error)
+    }
+    return true
+  }
+
+  // The turn of each axis for a movement of the wheel, or null when there is none for this Svifa.
+  private turnsOf(event: WheelEvent, delta: { x: number; y: number }): Turn[] | null {
+    return this.tracks.length > 1 ? this.turnsBoth(event, delta) : this.turnOne(delta)
   }
 
   // A scroller that moves one way: the wheel's larger movement, or nothing when a vertical scroller is moved only sideways (a
@@ -1238,10 +1273,8 @@ export class Svifa {
       try {
         listener(this)
       } catch (error) {
-        // reported as an error of its own: a glide and the other listeners carry on
-        setTimeout(() => {
-          throw error
-        })
+        // a glide and the other listeners carry on
+        complain(error)
       }
     }
   }

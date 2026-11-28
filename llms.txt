@@ -145,6 +145,7 @@ onMount, afterNextRender or a script tag, then `svifa.destroy()`.
 | easing | ease-out | (t: 0..1) => 0..1, for a timed glide. |
 | wheel | true | false leaves the wheel to the browser; scrollTo still glides. |
 | wheelSpeed | 1 | Multiplies every wheel and trackpad movement. |
+| input | none | (movement) => boolean | void: sees each wheel movement first; change movement.x / movement.y (px), or return false to leave it to the browser. movement.event is the event. |
 | nested | true | A scrolling box inside glides the wheel itself while it can move that way (same feel, drawn between pixels), then hands it on. 'native' leaves boxes to the browser, false glides the scroller over them, (box) => true / false / 'native' / options decides per box. |
 | native | none | (element) => boolean: elements whose wheel turns are left to the browser. data-svifa-native on an element does the same. |
 | chain | true | For an element scroller: at its start or end the wheel goes on to the page. |
