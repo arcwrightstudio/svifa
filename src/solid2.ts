@@ -30,7 +30,7 @@ const SvifaContext = createContext<Accessor<Svifa | null> | null>(null)
 
 /**
  * Smooth scrolling as a component, for Solid 2. Render it once, near the root; its props are Svifa's options. Changing `lerp`,
- * `duration`, `easing`, `wheel`, `wheelSpeed`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it made; changing
+ * `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it made; changing
  * `scroller`, `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it reaches
  * the Svifa with `useSvifa`. On the server it renders only what it holds.
  *

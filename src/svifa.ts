@@ -7,6 +7,7 @@ import { ahead, inReach, nearest, placesAhead, same, snapTypeOf, spotsOf, stopOn
 import { Subpixel, type Source } from './subpixel'
 import { positionOf, resolve, reveal } from './target'
 import { around, AxisView, Track } from './track'
+import { Finger, FLICK_LERP, flickOf } from './touch'
 import type {
   Movement,
   Axis,
@@ -140,8 +141,8 @@ function decodeHash(hash: string) {
 }
 
 /**
- * Smooth scrolling for the page or any scrolling element. The wheel and the trackpad glide; touch, the keyboard, the scrollbar and
- * find in page stay the browser's own, and a glide gives way to them the moment they move the scroller.
+ * Smooth scrolling for the page or any scrolling element. The wheel and the trackpad glide; touch (unless the `touch` option takes
+ * it), the keyboard, the scrollbar and find in page stay the browser's own, and a glide gives way to them the moment they move the scroller.
  *
  * @example
  * const svifa = new Svifa()
@@ -179,6 +180,7 @@ export class Svifa {
   private finish: ((arrived: boolean) => void) | null = null // settles scrollTo's promise
   private locked = false // a scrollTo with `lock` is under way
   private held = false // lock() holds the wheel until unlock()
+  private finger: Finger | null = null // the gesture under way, with the touch option
   private stopped = false
   private destroyed = false
   private frame = 0
@@ -205,6 +207,7 @@ export class Svifa {
       wheel: options.wheel ?? true,
       wheelSpeed: finiteOr(options.wheelSpeed, 1),
       input: options.input,
+      touch: options.touch === true,
       nested: nestedOr(options.nested),
       native: options.native,
       chain: options.chain ?? true,
@@ -253,7 +256,8 @@ export class Svifa {
     events.addEventListener('wheel', this.onWheel as EventListener, { passive: false })
     events.addEventListener('scroll', this.onScroll, { passive: true })
     events.addEventListener('scrollend', this.onScrollEnd, { capture: true })
-    events.addEventListener('touchstart', this.onTouch, { passive: true })
+    events.addEventListener('touchstart', this.onTouch as EventListener, { passive: true })
+    if (this.settings.touch) this.followFinger(true)
     events.addEventListener('pointerdown', this.onPointerDown as EventListener, { passive: true })
     events.addEventListener('keydown', this.onKey as EventListener, { passive: true })
     if (this.settings.anchors) document.addEventListener('click', this.onClick)
@@ -411,6 +415,11 @@ export class Svifa {
     if ('wheel' in changes) settings.wheel = changes.wheel !== false
     if ('wheelSpeed' in changes) settings.wheelSpeed = finiteOr(changes.wheelSpeed, settings.wheelSpeed)
     if ('input' in changes) settings.input = changes.input
+    if ('touch' in changes) {
+      const had = settings.touch
+      settings.touch = changes.touch === true
+      if (had !== settings.touch) this.followFinger(settings.touch)
+    }
     if ('nested' in changes) settings.nested = nestedOr(changes.nested)
     if ('native' in changes) settings.native = changes.native
     if ('chain' in changes) settings.chain = changes.chain !== false
@@ -559,7 +568,8 @@ export class Svifa {
     events.removeEventListener('wheel', this.onWheel as EventListener)
     events.removeEventListener('scroll', this.onScroll)
     events.removeEventListener('scrollend', this.onScrollEnd, { capture: true })
-    events.removeEventListener('touchstart', this.onTouch)
+    events.removeEventListener('touchstart', this.onTouch as EventListener)
+    this.followFinger(false)
     events.removeEventListener('pointerdown', this.onPointerDown as EventListener)
     events.removeEventListener('keydown', this.onKey as EventListener)
     document.removeEventListener('click', this.onClick)
@@ -873,9 +883,97 @@ export class Svifa {
     return this.tracks.map(({ area }) => ({ turn: area.horizontal ? x : y, sideways: area.horizontal }))
   }
 
-  // A finger on the screen or a middle-button press (the browser's autoscroll) takes over from a glide.
-  private onTouch = () => {
-    if (this.isGliding) this.halt()
+  // A finger on the screen or a middle-button press (the browser's autoscroll) takes over from a glide. With the touch option, one
+  // finger begins a gesture Svifa may move the scroller for, and while it is stopped or locked a finger moves nothing.
+  private onTouch = (event: TouchEvent) => {
+    const touch = this.settings.touch
+    if (this.isGliding && !(touch && (this.stopped || this.isLocked))) this.halt()
+    this.finger = touch && event.touches.length === 1 ? new Finger(event.touches[0], event.timeStamp) : null
+  }
+
+  // The listeners the touch option needs beside the one for a finger's arrival: one for its movements that may hold the browser's
+  // scrolling, put on only while the option is on, so a page without it keeps the browser's fastest touch scrolling.
+  private followFinger(on: boolean) {
+    const events = this.area.events
+    const set = on ? 'addEventListener' : 'removeEventListener'
+    events[set]('touchmove', this.onTouchMove as EventListener, { passive: false })
+    events[set]('touchend', this.onTouchEnd as EventListener, { passive: true })
+    events[set]('touchcancel', this.dropFinger, { passive: true })
+    if (!on) this.finger = null
+  }
+
+  private dropFinger = () => {
+    this.finger = null
+  }
+
+  private onTouchMove = (event: TouchEvent) => {
+    const finger = this.finger
+    if (!finger || finger.ours === false) return
+    // two fingers (a zoom), a gesture the browser has begun to scroll, or one something else has taken: the browser's
+    if (event.touches.length !== 1 || !event.cancelable || event.defaultPrevented) return this.dropFinger()
+    const by = finger.moved(event.touches[0])
+    if (by.x === 0 && by.y === 0) return
+    const holding = this.stopped || this.isLocked
+    const movement = { x: by.x, y: by.y, event }
+    const admitted = holding || !this.settings.input || this.admits(movement)
+    // who moves the scroller is settled by the first movement, for the whole gesture
+    finger.ours ??= admitted && this.takesFinger(event, movement, holding)
+    if (!finger.ours) return
+    event.preventDefault()
+    if (holding || !admitted) return
+    finger.note(movement, event.timeStamp)
+    this.sync()
+    const goals = this.tracks.map((track) => {
+      const along = this.along(track, movement)
+      return along === 0 ? undefined : this.reach(track, (track.motion ? track.goal : track.value) + along)
+    })
+    if (goals.some((goal) => goal !== undefined)) this.glideTo(goals, { lerp: 1 }, false, event.timeStamp)
+  }
+
+  // A finger lifted on the move: the content glides on from the velocity it had.
+  private onTouchEnd = (event: TouchEvent) => {
+    const finger = this.finger
+    this.finger = null
+    if (!finger?.ours || event.touches.length > 0 || this.stopped || this.isLocked) return
+    const velocity = finger.velocity(event.timeStamp)
+    const goals = this.tracks.map((track) => {
+      const on = flickOf(this.along(track, velocity))
+      return on === 0 ? undefined : this.reach(track, track.scroll + on)
+    })
+    if (goals.some((goal) => goal !== undefined)) this.glideTo(goals, { lerp: FLICK_LERP }, false, event.timeStamp)
+  }
+
+  // Whether Svifa moves the scroller for a gesture that begins with `movement`.
+  private takesFinger(event: TouchEvent, movement: { x: number; y: number }, holding: boolean) {
+    const across = Math.abs(movement.x) > Math.abs(movement.y)
+    // across a scroller that moves one way, the swipe is for whatever else it is for
+    if (this.tracks.length === 1 && across !== this.area.horizontal) return false
+    const turn = across ? movement.x : movement.y
+    if (takenInside(event, this.area.root, across, turn, this.settings.nested, this.settings.native) !== null) return false
+    if (holding) return true
+    if (this.reduced?.matches || this.area.snaps) return false
+    // at its end the way the finger goes, the browser's own: the page around an element, pull to refresh, the bounce at an end
+    return this.tracks.some((track) => {
+      const along = this.along(track, movement)
+      if (along === 0 || track.area.frozen) return false
+      const limit = track.area.measure()
+      if (limit <= 0) return false
+      if (track.loops || (!this.area.isPage && !this.settings.chain)) return true
+      return along > 0 ? track.area.position < limit - 0.5 : track.area.position > 0.5
+    })
+  }
+
+  // How far a movement of a finger takes an axis: toward the end of a scroller laid out in reverse is the other way on the screen.
+  private along(track: Track, movement: { x: number; y: number }) {
+    if (track.area.frozen) return 0
+    const by = track.area.horizontal ? movement.x : movement.y
+    return track.area.reversed ? -by : by
+  }
+
+  // `goal` kept to what the axis can reach, which on one that goes round is anywhere.
+  private reach(track: Track, goal: number) {
+    const limit = track.area.measure()
+    return track.loops && limit > 0 ? goal : Math.min(Math.max(goal, 0), limit)
   }
 
   private onPointerDown = (event: PointerEvent) => {

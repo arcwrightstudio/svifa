@@ -140,7 +140,7 @@ where Svifa's files enter a page; and the build and release workflow, where the 
 - Least privilege: the library needs no permission of any kind; the workflows run with read-only tokens, only the publishing job
   can request an OpenID Connect token, and every action they use is pinned to a commit.
 - Open design: the source, the tests and the release process are public, and nothing depends on secrecy.
-- Psychological acceptability: the keyboard, the scroll bar, touch and find in page stay the browser's own, and the reader's
+- Psychological acceptability: the keyboard, the scroll bar and find in page stay the browser's own, as touch does unless a site turns on `touch`, and the reader's
   reduced-motion setting is followed.
 
 **Common weaknesses countered.**

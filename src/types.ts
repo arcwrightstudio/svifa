@@ -82,7 +82,17 @@ export interface SvifaOptions {
   nested?: boolean | 'native' | ((box: Element) => boolean | 'native' | TunableOptions)
 
   /**
-   * Sees every movement of the wheel before Svifa uses it. Change `x` and `y` (in pixels) to change how far it goes, or return
+   * Move the scroller through Svifa for a finger on the screen too, so the scroll position and everything tied to it change in the
+   * same frame, and a flick glides on. Left off, touch stays the browser's own, which is what feels native; turn it on where
+   * something on the page must keep exact step with a finger. The browser keeps a gesture that Svifa cannot make better: one that
+   * starts at the end of the page, goes across the scroller's axis, uses two fingers or moves a scrolling box inside, and every
+   * gesture on a scroller that snaps or while the reader asks for reduced motion.
+   * @default false
+   */
+  touch?: boolean
+
+  /**
+   * Sees every movement of the wheel (and, with `touch`, of a finger) before Svifa uses it. Change `x` and `y` (in pixels) to change how far it goes, or return
    * `false` to leave this one to the browser. Asked by the Svifa that moves for it: for a box inside, the box's.
    *
    * @example
@@ -179,7 +189,7 @@ export interface Movement {
 /** The options `configure` can change while Svifa runs: how it feels, as opposed to what it scrolls. */
 export type TunableOptions = Pick<
   SvifaOptions,
-  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'input' | 'nested' | 'native' | 'chain' | 'anchors' | 'snap'
+  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'touch' | 'input' | 'nested' | 'native' | 'chain' | 'anchors' | 'snap'
 >
 
 /** Options for one glide made with `scrollTo`. */

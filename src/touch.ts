@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Arcwright Studio
+
+// A finger on the screen, for the `touch` option: how far it moved since the last event, and how fast it was going when it lifted.
+
+/** A glide after a flick closes this share of what is left every sixtieth of a second, so it goes a third of a second's worth on. */
+export const FLICK_LERP = 0.05
+
+/** How far a flick at `velocity` pixels a second glides on, starting at that velocity. */
+export const flickOf = (velocity: number): number => velocity / (FLICK_LERP * 60)
+
+// The movements that say how fast the finger was going are those of its last moments: one that rested before lifting goes nowhere.
+const RECENT = 100
+
+// Slower than this, in pixels a second, a lifted finger leaves the content where it is.
+const SLOWEST = 100
+
+export class Finger {
+  /** Whether Svifa moves the scroller for this gesture (true) or the browser does (false); null until it has moved. */
+  ours: boolean | null = null
+  private x: number
+  private y: number
+  private last: number
+  private moves: { at: number; took: number; x: number; y: number }[] = []
+
+  constructor(point: { clientX: number; clientY: number }, time: number) {
+    this.x = point.clientX
+    this.y = point.clientY
+    this.last = time
+  }
+
+  /** How far the content is to move for the finger now at `point`: against the finger, in pixels. */
+  moved(point: { clientX: number; clientY: number }): { x: number; y: number } {
+    const by = { x: this.x - point.clientX, y: this.y - point.clientY }
+    this.x = point.clientX
+    this.y = point.clientY
+    return by
+  }
+
+  /** Remembers a movement made at `time`, for the velocity at the end. */
+  note(by: { x: number; y: number }, time: number): void {
+    this.moves.push({ at: time, took: Math.max(1, time - this.last), x: by.x, y: by.y })
+    if (this.moves.length > 8) this.moves.shift()
+    this.last = time
+  }
+
+  /** How fast the content was moving on each axis, in pixels a second, as the finger lifted at `time`: 0 below a flick's pace. */
+  velocity(time: number): { x: number; y: number } {
+    const recent = this.moves.filter((move) => time - move.at <= RECENT)
+    const took = recent.reduce((sum, move) => sum + move.took, 0)
+    const along = (axis: 'x' | 'y') => {
+      const speed = took > 0 ? (recent.reduce((sum, move) => sum + move[axis], 0) / took) * 1000 : 0
+      return Math.abs(speed) < SLOWEST ? 0 : speed
+    }
+    return { x: along('x'), y: along('y') }
+  }
+}

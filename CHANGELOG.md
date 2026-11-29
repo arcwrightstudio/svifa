@@ -8,6 +8,7 @@ Svifa follows [semantic versioning](https://semver.org).
 
 - `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling
   go on.
+- `touch`: move the scroller through Svifa for a finger too, with a glide after a flick. Off by default.
 - `infinite`: the wheel and `scrollTo` go round, from the end of the content on to its start and back.
 - `input`: sees every movement of the wheel before Svifa uses it, to change it or leave it to the browser.
 - Switching guides in the README, one for each library it compares Svifa with.
