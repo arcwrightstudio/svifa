@@ -28,6 +28,11 @@ test.describe('the package', () => {
     expect(Math.abs(size - Number(said![1]))).toBeLessThan(0.5)
   })
 
+  // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
+  test('stays under 18 kB minified and gzipped', () => {
+    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(18_000)
+  })
+
   test('imports on a server (no window), and says plainly what to do if constructed there', () => {
     const out = node(
       `import Svifa, { Svifa as Named, easeOut, version } from ${JSON.stringify(pathToFileURL(join(root, 'dist/svifa.js')).href)}
