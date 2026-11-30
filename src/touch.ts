@@ -12,6 +12,9 @@ export const flickOf = (velocity: number): number => velocity / (FLICK_LERP * 60
 // The movements that say how fast the finger was going are those of its last moments: one that rested before lifting goes nowhere.
 const RECENT = 100
 
+// The time a movement is taken to have lasted when the finger had rested before it: about one event's.
+const EVENT = 16
+
 // Slower than this, in pixels a second, a lifted finger leaves the content where it is.
 const SLOWEST = 100
 
@@ -39,7 +42,8 @@ export class Finger {
 
   /** Remembers a movement made at `time`, for the velocity at the end. */
   note(by: { x: number; y: number }, time: number): void {
-    this.moves.push({ at: time, took: Math.max(1, time - this.last), x: by.x, y: by.y })
+    const since = time - this.last
+    this.moves.push({ at: time, took: since > RECENT ? EVENT : Math.max(1, since), x: by.x, y: by.y })
     if (this.moves.length > 8) this.moves.shift()
     this.last = time
   }

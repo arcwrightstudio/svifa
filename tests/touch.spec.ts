@@ -183,3 +183,16 @@ test.describe('the touch option', () => {
     ).toEqual([false, false])
   })
 })
+
+test('a flick made after the finger has rested still glides on', async ({ page }) => {
+  await ready(page)
+  await page.evaluate(() => {
+    const w = window as any
+    w.touch('touchstart', [[400, 700]], 0)
+    w.touch('touchmove', [[400, 660]], 500)
+    w.frame(w.g)
+    w.touch('touchend', [], 516)
+  })
+  await settle(page)
+  expect(await at(page)).toBeGreaterThan(300)
+})
