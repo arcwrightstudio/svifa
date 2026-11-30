@@ -888,7 +888,9 @@ export class Svifa {
   private onTouch = (event: TouchEvent) => {
     const touch = this.settings.touch
     if (this.isGliding && !(touch && (this.stopped || this.isLocked))) this.halt()
-    this.finger = touch && event.touches.length === 1 ? new Finger(event.touches[0], event.timeStamp) : null
+    // a start something on the page has taken (a drawing pad, a slider) is not Svifa's to move for
+    const free = touch && event.touches.length === 1 && !event.defaultPrevented
+    this.finger = free ? new Finger(event.touches[0], event.timeStamp) : null
   }
 
   // The listeners the touch option needs beside the one for a finger's arrival: one for its movements that may hold the browser's

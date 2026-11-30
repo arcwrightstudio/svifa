@@ -184,6 +184,17 @@ test.describe('the touch option', () => {
   })
 })
 
+test('leaves a gesture whose start something on the page has taken', async ({ page }) => {
+  await ready(page, { touch: true }, '<div id="pad" style="height: 800px"></div><div class="tall"></div>')
+  const prevented = await page.evaluate(() => {
+    const w = window as any
+    const pad = document.getElementById('pad')!
+    pad.addEventListener('touchstart', (event) => event.preventDefault())
+    return w.drag(20, 3, true, 0, pad)
+  })
+  expect(prevented).toEqual([false, false, false])
+})
+
 test('a flick made after the finger has rested still glides on', async ({ page }) => {
   await ready(page)
   await page.evaluate(() => {
