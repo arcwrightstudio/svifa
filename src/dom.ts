@@ -14,6 +14,22 @@ export function parentOf(node: Node): HTMLElement | null {
   return up.call(node)
 }
 
+/** An element's children, as the DOM has them. */
+export function childrenOf(parent: Element | ShadowRoot): Element[] {
+  if (parent instanceof Element) {
+    children ??= Object.getOwnPropertyDescriptor(Element.prototype, 'children')?.get as (this: Element) => HTMLCollection
+    return Array.from(children.call(parent))
+  }
+  return Array.from(parent.children)
+}
+let children: ((this: Element) => HTMLCollection) | undefined
+
+/** An element's box on the screen, as the DOM has it. */
+export const boxOf = (element: Element): DOMRect => Element.prototype.getBoundingClientRect.call(element)
+
+/** The boxes an element is drawn as, none when it is not drawn, as the DOM has them. */
+export const rectsOf = (element: Element): DOMRectList => Element.prototype.getClientRects.call(element)
+
 // What Svifa asks of an element it did not make.
 const ASKED = [
   'children',
@@ -38,7 +54,16 @@ const ASKED = [
   'scrollBy',
   'scrollTo',
   'getBoundingClientRect',
+  'getClientRects',
   'compareDocumentPosition',
+  'addEventListener',
+  'removeEventListener',
+  'dispatchEvent',
+  'classList',
+  'shadowRoot',
+  'setAttribute',
+  'removeAttribute',
+  'focus',
 ] as const
 
 /**

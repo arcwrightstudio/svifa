@@ -6,7 +6,7 @@
 // element a stacking context (what is inside is drawn with it, at the level of positioned elements) and the containing block of
 // fixed elements inside it. A block is given one only where its styles show that neither changes what the page looks like.
 
-import { parentOf, shadowed } from './dom'
+import { boxOf, childrenOf, parentOf, shadowed } from './dom'
 
 type Styled = Element & ElementCSSInlineStyle
 
@@ -117,9 +117,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
     let known = loose.get(element)
     if (known !== undefined) return known
     const style = styleOf(element)
-    known =
-      style.position === 'fixed' ||
-      (!shadowed(element) && !holdsFixed(style, willOf(element)) && [...element.children].some(fixedOut))
+    known = style.position === 'fixed' || (!holdsFixed(style, willOf(element)) && childrenOf(element).some(fixedOut))
     loose.set(element, known)
     return known
   }
@@ -129,7 +127,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
   // z-index below 0 (drawn under the content around it now, over the block's own background once held), or a z-index above 0 and no
   // box (hidden now, it may appear anywhere, as a menu does).
   const changesAround = (block: Element, style: CSSStyleDeclaration) => {
-    const edge = block.getBoundingClientRect()
+    const edge = boxOf(block)
     const clipsX = style.overflowX !== 'visible'
     const clipsY = style.overflowY !== 'visible'
     const outside = (box: DOMRect) =>
@@ -137,16 +135,15 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
       (!clipsY && (box.top < edge.top - 0.5 || box.bottom > edge.bottom + 0.5))
     // inside an element that clips what it holds on both axes (a scrolling box), nothing reaches past the block that it does not
     const visit = (parent: Element, clipped: boolean): boolean => {
-      if (shadowed(parent)) return false
       const around = styleOf(parent)
-      for (const child of parent.children) {
+      for (const child of childrenOf(parent)) {
         const own = styleOf(child)
         const stacked = stacks(own, around, willOf(child))
         if (stacked || own.position !== 'static') {
           const z = zOf(own, around)
           if (z !== null && z < 0) return true
           // held inside a clip, it shows nowhere past the block
-          const box = clipped ? null : child.getBoundingClientRect()
+          const box = clipped ? null : boxOf(child)
           if (box && box.width === 0 && box.height === 0) {
             if (z !== null && z > 0) return true
           } else if (box && outside(box)) return true
@@ -168,7 +165,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
       if (item.kind === 'fixed') return item
       if (item.kind === 'sticky' && parentOf(item.element)?.contains(block)) return item
       if (item.kind === 'absolute' && item.box) {
-        box ??= block.getBoundingClientRect()
+        box ??= boxOf(block)
         const a = item.box
         if (a.left < box.right && box.left < a.right && a.top < box.bottom && box.top < a.bottom) return item
       }

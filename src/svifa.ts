@@ -69,6 +69,8 @@ const SIDEWAYS = new Set(['auto', 'scroll', 'overlay'])
 // Gives keyboard focus to the place a link leads to, without scrolling: an element that cannot take focus takes it for as long as it
 // keeps it (tabindex -1 until it loses focus), so the next Tab carries on from there.
 function focusPlace(element: HTMLElement) {
+  // a form that answers for these itself is left without the focus
+  if (shadowed(element)) return
   if (!element.hasAttribute('tabindex') && element.tabIndex < 0) {
     element.setAttribute('tabindex', '-1')
     element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true })
@@ -217,6 +219,9 @@ export class Svifa {
       infinite: options.infinite === true,
       reducedMotion: options.reducedMotion ?? true,
       autoRaf: options.autoRaf ?? true,
+    }
+    if (options.scroller instanceof Element && shadowed(options.scroller)) {
+      throw new Error('Svifa: this form has a control or image named after a DOM property, so Svifa cannot scroll it. Rename it.')
     }
     const axis = this.settings.axis
     this.area = new Scroller(options.scroller, axis === 'horizontal' ? 'horizontal' : 'vertical')
@@ -988,7 +993,12 @@ export class Svifa {
     if (!this.isGliding || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
     if (!SCROLL_KEYS.includes(event.key)) return
     const target = event.target
-    if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
+    if (
+      target instanceof HTMLElement &&
+      !shadowed(target) &&
+      (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+    )
+      return
     this.halt()
   }
 

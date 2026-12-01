@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
+import { boxOf, childrenOf, rectsOf, shadowed } from './dom'
 import type { Scroller } from './scroller'
 import { SCROLLS, lengthOf } from './target'
 
@@ -68,19 +69,20 @@ export function spotsOf(scroller: Scroller, drawnOffset: (element: Element) => n
 
   // the elements as the page draws them: each one's children, and those of its open shadow root, where a component draws its own
   const visit = (parent: Element | ShadowRoot) => {
-    for (const element of Array.from(parent.children)) {
+    for (const element of childrenOf(parent)) {
       const own = getComputedStyle(element)
       if (own.display === 'none') continue
+      const inside = shadowed(element) ? null : element.shadowRoot
       if (own.display === 'contents') {
         visit(element)
-        if (element.shadowRoot) visit(element.shadowRoot)
+        if (inside) visit(inside)
         continue
       }
       let align = alignOf(own.scrollSnapAlign, horizontal)
       if (swapped) align = align === 'start' ? 'end' : align === 'end' ? 'start' : align
       // an element with no box (a component's child that no slot shows) is not drawn, so it is no snap area
-      if (align !== 'none' && own.position !== 'fixed' && element.getClientRects().length > 0) {
-        const box = element.getBoundingClientRect()
+      if (align !== 'none' && own.position !== 'fixed' && rectsOf(element).length > 0) {
+        const box = boxOf(element)
         const shift = drawnOffset(element)
         const [near, far] = horizontal ? [box.left, box.right] : [box.top, box.bottom]
         const areaStart = along(reversed ? far : near, shift) - marginOf(own, start)
@@ -90,7 +92,7 @@ export function spotsOf(scroller: Scroller, drawnOffset: (element: Element) => n
       // what an element of its own scrolls snaps to that element, not to this scroller
       if (SCROLLS.includes(own.overflowX) || SCROLLS.includes(own.overflowY)) continue
       visit(element)
-      if (element.shadowRoot) visit(element.shadowRoot)
+      if (inside) visit(inside)
     }
   }
   visit(root)

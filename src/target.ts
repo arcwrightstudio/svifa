@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
-import { parentOf, shadowed } from './dom'
+import { boxOf, parentOf, shadowed } from './dom'
 import { reversedAlong, type Scroller } from './scroller'
 import type { Point, SvifaTarget } from './types'
 
@@ -27,7 +27,7 @@ export function resolve(target: Exclude<SvifaTarget, Point>, scroller: Scroller)
  */
 export function positionOf(element: Element, scroller: Scroller, drawnOffset: (element: Element) => number): number {
   const { horizontal, reversed } = scroller
-  const box = element.getBoundingClientRect()
+  const box = boxOf(element)
   const margin = Number.parseFloat(getComputedStyle(element)[side(horizontal, reversed, 'scrollMargin')]) || 0
   const padding = lengthOf(getComputedStyle(scroller.root)[side(horizontal, reversed, 'scrollPadding')], scroller.viewport)
   // from the start of the visible area to the element's own start, both measured from the end the scroller counts from
@@ -49,7 +49,7 @@ export function reveal(element: Element, scroller: Scroller): void {
     const scrollsY = room.y >= 1 && SCROLLS.includes(style.overflowY)
     const scrollsX = room.x >= 1 && SCROLLS.includes(style.overflowX)
     if (!scrollsX && !scrollsY) continue
-    const own = element.getBoundingClientRect()
+    const own = boxOf(element)
     const port = box.getBoundingClientRect()
     const target = getComputedStyle(element)
     const by: { top?: number; left?: number } = {}
