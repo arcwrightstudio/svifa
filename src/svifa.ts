@@ -1115,10 +1115,12 @@ export class Svifa {
       const by =
         typeof offset === 'object' && offset !== null ? (area.horizontal ? offset.x : offset.y) : isMain ? offset : undefined
       const limit = area.measure()
-      const goal = Math.min(Math.max(found + finiteOr(by, 0), 0), limit)
-      // going round, the shorter way there
+      const wanted = found + finiteOr(by, 0)
+      if (!track.loops || limit <= 0) return Math.min(Math.max(wanted, 0), limit)
+      // going round, a place past an end is one from the other, and the shorter way leads there
+      const goal = around(wanted, limit)
       const gap = goal - track.value
-      return track.loops && Math.abs(gap) > limit / 2 ? goal - Math.sign(gap) * limit : goal
+      return Math.abs(gap) > limit / 2 ? goal - Math.sign(gap) * limit : goal
     })
   }
 
@@ -1183,7 +1185,8 @@ export class Svifa {
   // A glide on a scroller that goes round, drawn past one of its ends, carries on from the other.
   private goRound(track: Track) {
     if (!track.motion) return
-    const by = around(track.value, track.area.limit) - track.value
+    // measured each frame: content that comes or goes changes how far round is
+    const by = around(track.value, track.area.measure()) - track.value
     if (by !== 0) track.shift(by)
   }
 

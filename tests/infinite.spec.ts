@@ -106,3 +106,26 @@ test('is off by default: the wheel stops at the start', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).wheel(window, -100))).toBe(false)
   expect(await page.evaluate(() => new (window as any).Svifa().options.infinite)).toBe(false)
 })
+
+test('an offset that reaches past the start goes round', async ({ page }) => {
+  await looped(page)
+  await page.evaluate(() => void (window as any).g.scrollTo(20, { offset: -80 }))
+  expect((await settle(page)).at(-1)).toBeCloseTo(ROUND - 60, 0)
+})
+
+test('a page that grows shorter under a glide is gone round at its new length', async ({ page }) => {
+  await looped(page)
+  const result = await page.evaluate(async () => {
+    const w = window as any
+    void w.g.scrollTo(4000, { duration: 1 })
+    w.frame(w.g, 60, 3)
+    ;(document.querySelector('.tall') as HTMLElement).style.height = '2800px'
+    let apart = 0
+    for (let i = 0; i < 400 && w.g.isGliding; i++) {
+      w.frame(w.g)
+      apart = Math.max(apart, Math.abs(w.g.scroll - window.scrollY))
+    }
+    return { apart: apart < 2, within: window.scrollY <= 2000 }
+  })
+  expect(result).toEqual({ apart: true, within: true })
+})
