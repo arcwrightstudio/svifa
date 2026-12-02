@@ -179,10 +179,10 @@
     "access": "public"
   },
   "devDependencies": {
-    "@angular/common": "22.3.0",
-    "@angular/compiler": "22.3.0",
-    "@angular/core": "22.3.0",
-    "@angular/platform-browser": "22.3.0",
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
     "@arethetypeswrong/cli": "0.18.5",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.4",
@@ -191,7 +191,7 @@
     "esbuild": "0.28.2",
     "fast-check": "4.11.0",
     "istanbul-lib-coverage": "3.2.2",
-    "oxlint": "1.93.0",
+    "oxlint": "1.96.0",
     "prettier": "3.10.1",
     "publint": "0.3.25",
     "react": "19.3.1",
