@@ -67,6 +67,49 @@ test.describe('left on, Svifa chooses what to draw between pixels', { tag: '@not
     expect(await page.evaluate(() => document.documentElement.classList.contains('svifa-subpixel'))).toBe(true)
   })
 
+  // the box's layers would be drawn at the level of positioned elements, over any that came before the box with no z-index
+  for (const [kind, above] of [
+    [
+      'a sticky heading',
+      '<h2 id="over" style="position: sticky; top: 0; height: 60px; margin: 0 0 -60px; background: white">head</h2>',
+    ],
+    [
+      'a fixed bar',
+      '<div id="over" style="position: fixed; top: 0; left: 0; width: 100%; height: 60px; background: white">bar</div>',
+    ],
+    [
+      'an absolutely placed one',
+      '<div id="over" style="position: absolute; top: 0; left: 0; width: 100%; height: 60px; background: white">tag</div>',
+    ],
+  ]) {
+    for (const [z, drawn] of [
+      ['auto', false],
+      ['1', true],
+    ] as const) {
+      test(`a box after ${kind} with z-index ${z} is never drawn over it`, async ({ page }) => {
+        await open(
+          page,
+          `<section style="height: 3000px">${above.replace('style="', `style="z-index: ${z}; `)}
+             <div id="box" style="height: 200px; overflow: auto"><p id="line" style="margin: 0; height: 40px">line</p><div style="height: 1000px"></div></div></section>`
+        )
+        const result = await page.evaluate(() => {
+          const w = window as any
+          const box = document.getElementById('box')!
+          const g = new w.Svifa({ scroller: box, autoRaf: false })
+          w.frame(g)
+          w.wheel(box, 10)
+          w.frame(g, 240, 3)
+          // where the box's first line and what is above it lie on one another
+          const line = document.getElementById('line')!.getBoundingClientRect()
+          const top = document.elementFromPoint(20, Math.max(1, line.top + 2))!
+          return { layered: w.layered(), top: top.id }
+        })
+        expect(result.top).toBe('over')
+        expect(result.layered.includes('line')).toBe(drawn)
+      })
+    }
+  }
+
   test('never gives a layer to an element holding a fixed one: it splits around it', async ({ page }) => {
     await open(
       page,

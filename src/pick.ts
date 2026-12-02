@@ -173,6 +173,46 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
     return null
   }
 
+  // For a box (not the page): what comes before it outside it, drawn at that same level, which what the box holds would be drawn
+  // over once it had layers. Looked for beside the box and beside each element around it, up to one that draws them all inside itself.
+  const before = (): { element: Element; kind: 'fixed' | 'sticky' | 'absolute' } | null => {
+    const edge = boxOf(content)
+    const find = (element: Element, around: CSSStyleDeclaration): ReturnType<typeof before> => {
+      if (shadowed(element) || SILENT.has(element.tagName)) return null
+      const style = styleOf(element)
+      const position = style.position
+      const z = zOf(style, around)
+      if ((z === null || z === 0) && style.display !== 'none') {
+        if (position === 'fixed') return { element, kind: 'fixed' }
+        if (position === 'sticky' && parentOf(element)?.contains(content)) return { element, kind: 'sticky' }
+        if (position === 'absolute') {
+          const a = boxOf(element)
+          const seen = a.width > 1 && a.height > 1 && style.visibility === 'visible' && Number(style.opacity) > 0
+          if (seen && a.left < edge.right && edge.left < a.right && a.top < edge.bottom && edge.top < a.bottom) {
+            return { element, kind: 'absolute' }
+          }
+        }
+      }
+      if (stacks(style, around, willOf(element))) return null
+      for (const child of childrenOf(element)) {
+        const found = find(child, style)
+        if (found) return found
+      }
+      return null
+    }
+    for (let node: Element = content, parent = parentOf(node); parent; node = parent, parent = parentOf(node)) {
+      const around = styleOf(parent)
+      if (stacks(styleOf(node), around, willOf(node))) return null
+      for (const sibling of childrenOf(parent)) {
+        if (sibling === node) break
+        const found = find(sibling, around)
+        if (found) return found
+      }
+    }
+    return null
+  }
+  let outside: ReturnType<typeof before> | undefined
+
   const layers: Styled[] = []
   let blocked: { element: Element; kind: string } | null = null
   const consider = (element: Element, around: CSSStyleDeclaration | null) => {
@@ -202,7 +242,7 @@ export function choose(root: HTMLElement, page: boolean, authored: (element: Ele
     }
     // a block drawn in the flow until now is drawn, as a layer, at the level of positioned elements: over any that came before it
     if (position === 'static' && !stacked) {
-      const covered = coveredBy(element)
+      const covered = coveredBy(element) ?? (page ? null : outside === undefined ? (outside = before()) : outside)
       if (covered) {
         blocked = covered
         return

@@ -16,6 +16,8 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ### Fixed
 
+- A scrolling box that comes after a sticky, fixed or overlapping element with no `z-index` was drawn over it once what the box
+  holds had layers of its own. The box now draws on whole pixels there, and the console says which element to give a `z-index`.
 - In Firefox 159, which keeps a scroll position between two pixels, a glide to the end of a page whose height is not a whole pixel
   rested up to a pixel short of it. It now rests where the browser's own end is.
 - A flex box laid out in reverse (a chat log held at its newest message, a row in reverse): the wheel, `scrollTo` and snapping
