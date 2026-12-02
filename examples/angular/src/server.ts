@@ -20,10 +20,10 @@ app.use((request, response, next) => {
     .catch(next)
 })
 
-// run directly (npm run serve), it listens on PORT, or 4000
+// run directly (npm run serve), it listens on PORT, or 4000, for this machine only unless HOST names another address
 if (isMainModule(import.meta.url)) {
-  const port = process.env['PORT'] || 4000
-  app.listen(port, (error) => {
+  const port = Number(process.env['PORT'] || 4000)
+  app.listen(port, process.env['HOST'] || 'localhost', (error) => {
     if (error) throw error
     console.log(`Listening on http://localhost:${port}`)
   })

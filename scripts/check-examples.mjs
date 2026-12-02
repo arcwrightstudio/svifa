@@ -39,6 +39,9 @@ const ENV = {
 delete ENV.NO_COLOR
 delete ENV.FORCE_COLOR
 
+// every server here listens for this machine only
+const HOST = 'localhost'
+
 // How each example is served once built: a folder of static files, or the framework's own server.
 const EXAMPLES = {
   vite: { files: 'dist' },
@@ -46,7 +49,7 @@ const EXAMPLES = {
   solid: { files: 'dist' },
   astro: { files: 'dist', next: '/more/' },
   html: { files: '.', plain: true },
-  next: { server: (port) => ['node_modules/next/dist/bin/next', 'start', '-p', String(port)] },
+  next: { server: (port) => ['node_modules/next/dist/bin/next', 'start', '-p', String(port), '-H', HOST] },
   nuxt: { server: () => ['.output/server/index.mjs'] },
   angular: { server: () => ['dist/svifa-example/server/server.mjs'] },
   sveltekit: { server: () => ['build'] },
@@ -66,7 +69,7 @@ const TYPES = {
 // a port nothing listens on, as the system hands one out
 const freePort = () =>
   new Promise((resolve) => {
-    const probe = createNetServer().listen(0, () => {
+    const probe = createNetServer().listen(0, HOST, () => {
       const { port } = probe.address()
       probe.close(() => resolve(port))
     })
@@ -84,13 +87,13 @@ function serveFiles(root, port) {
     }
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file))
   })
-  return new Promise((resolve) => server.listen(port, () => resolve(() => server.close())))
+  return new Promise((resolve) => server.listen(port, HOST, () => resolve(() => server.close())))
 }
 
 // The framework's own server, run by Node itself (no shell between, so stopping it stops the server), ready once it answers.
 // Stopping it hands back everything it printed.
 async function serveWith(args, cwd, port) {
-  const child = spawn(process.execPath, args, { cwd, env: { ...ENV, PORT: String(port) } })
+  const child = spawn(process.execPath, args, { cwd, env: { ...ENV, HOST, PORT: String(port) } })
   let printed = ''
   child.stdout.on('data', (chunk) => (printed += chunk))
   child.stderr.on('data', (chunk) => (printed += chunk))
