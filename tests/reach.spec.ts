@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Arcwright Studio
+
+// How far Svifa's reach goes: how a flick glides, movements taken over elements outside the scroller, finding the Svifa of a
+// scroller, and giving way when a link leads to another page of an app.
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import { open } from './setup'
+
+// touch(type, y, at, target): one event of one finger; flick(target): a finger dragged up 200 pixels and lifted on the move
+async function ready(page: Page, body = '', css = '') {
+  await open(page, body, css)
+  await page.evaluate(() => {
+    const w = window as any
+    let began = 0
+    w.touch = (type: string, y: number | null, at = 0, target: EventTarget = document.body, x = 400) => {
+      if (type === 'touchstart') began = performance.now()
+      const event = new Event(type, { bubbles: true, cancelable: true, composed: true })
+      const fingers = y === null ? [] : [{ identifier: 0, clientX: x, clientY: y, target }]
+      Object.defineProperty(event, 'touches', { value: fingers })
+      Object.defineProperty(event, 'changedTouches', { value: fingers })
+      Object.defineProperty(event, 'timeStamp', { value: began + at })
+      target.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    w.flick = (target?: EventTarget) => {
+      w.touch('touchstart', 700, 0, target)
+      let prevented = false
+      for (let i = 1; i <= 10; i++) {
+        prevented = w.touch('touchmove', 700 - 20 * i, i * 16, target)
+        w.frame(w.g)
+      }
+      w.touch('touchend', null, 161, target)
+      return prevented
+    }
+  })
+}
+
+test.describe('selected text', () => {
+  test('a finger on the end of a selection is the browser own, so its handles can be dragged', async ({ page }) => {
+    await ready(
+      page,
+      '<p id="text" style="margin: 600px 0 0; font: 20px/30px monospace">selected words here</p><div class="tall"></div>'
+    )
+    const result = await page.evaluate(() => {
+      const w = window as any
+      w.g = new w.Svifa({ autoRaf: false, touch: true })
+      getSelection()!.selectAllChildren(document.getElementById('text')!)
+      const box = getSelection()!.getRangeAt(0).getBoundingClientRect()
+      const drag = (x: number, y: number) => {
+        w.touch('touchstart', y, 0, document.body, x)
+        const taken = w.touch('touchmove', y - 30, 16, document.body, x)
+        w.touch('touchend', null, 300)
+        return taken
+      }
+      return [drag(box.left, box.bottom + 10), drag(box.right, box.bottom + 10), drag(box.left + 300, box.top - 300)]
+    })
+    expect(result).toEqual([false, false, true])
+  })
+})
+
+test('the ends of a selection over lines of right-to-left text are left to the browser too', async ({ page }) => {
+  await ready(
+    page,
+    '<p id="text" dir="rtl" style="margin: 500px 0 0 100px; width: 330px; font: 20px/90px monospace">אבגדה וזחטי אבגדה וזחטי אבגדה וזחטי אבגדה</p><div class="tall"></div>'
+  )
+  const result = await page.evaluate(() => {
+    const w = window as any
+    w.g = new w.Svifa({ autoRaf: false, touch: true })
+    getSelection()!.selectAllChildren(document.getElementById('text')!)
+    const rects = getSelection()!.getRangeAt(0).getClientRects()
+    const first = rects[0]
+    const last = rects[rects.length - 1]
+    const drag = (x: number, y: number) => {
+      w.touch('touchstart', y, 0, document.body, x)
+      const taken = w.touch('touchmove', y - 30, 16, document.body, x)
+      w.touch('touchend', null, 300)
+      return taken
+    }
+    // the selection starts at the right of its first line and ends at the left of its last, which is shorter
+    return { lines: rects.length > 1, start: drag(first.right, first.top + 10), end: drag(last.left, last.bottom - 10) }
+  })
+  expect(result).toEqual({ lines: true, start: false, end: false })
+})

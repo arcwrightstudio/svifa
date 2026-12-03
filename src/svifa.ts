@@ -7,7 +7,7 @@ import { ahead, inReach, nearest, placesAhead, same, snapTypeOf, spotsOf, stopOn
 import { Subpixel, type Source } from './subpixel'
 import { positionOf, resolve, reveal } from './target'
 import { around, AxisView, Track } from './track'
-import { Finger, FLICK_LERP, flickOf } from './touch'
+import { atSelectionEnd, Finger, FLICK_LERP, flickOf } from './touch'
 import type {
   Movement,
   Axis,
@@ -894,7 +894,7 @@ export class Svifa {
     const touch = this.settings.touch
     if (this.isGliding && !(touch && (this.stopped || this.isLocked))) this.halt()
     // a start something on the page has taken (a drawing pad, a slider) is not Svifa's to move for
-    const free = touch && event.touches.length === 1 && !event.defaultPrevented
+    const free = touch && event.touches.length === 1 && !event.defaultPrevented && !atSelectionEnd(event.touches[0])
     this.finger = free ? new Finger(event.touches[0], event.timeStamp) : null
   }
 

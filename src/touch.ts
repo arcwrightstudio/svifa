@@ -9,6 +9,21 @@ export const FLICK_LERP = 0.05
 /** How far a flick at `velocity` pixels a second glides on, starting at that velocity. */
 export const flickOf = (velocity: number): number => velocity / (FLICK_LERP * 60)
 
+// How near a finger must come to an end of the selected text for the gesture to be the browser's, which may be dragging that end.
+const HANDLE = 40
+
+/** Whether a finger is on an end of the text selected on the page, where a phone puts the handles that are dragged. */
+export function atSelectionEnd({ clientX, clientY }: { clientX: number; clientY: number }): boolean {
+  const selection = window.getSelection?.()
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false
+  const rects = selection.getRangeAt(0).getClientRects()
+  if (rects.length === 0) return false
+  const near = (x: number, box: DOMRect) =>
+    Math.abs(clientX - x) <= HANDLE && clientY >= box.top - HANDLE && clientY <= box.bottom + HANDLE
+  // either side of the first and last lines: which side an end is on turns with the direction of the writing
+  return [rects[0], rects[rects.length - 1]].some((box) => near(box.left, box) || near(box.right, box))
+}
+
 // The movements that say how fast the finger was going are those of its last moments: one that rested before lifting goes nowhere.
 const RECENT = 100
 
