@@ -15,6 +15,8 @@ Svifa follows [semantic versioning](https://semver.org).
 - Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
 - `Svifa.get(scroller)`: the Svifa that moves a scroller, the one made for a box inside included.
 - `stopOnNavigate`: stop the glide under way when a link to another page of the site is followed.
+- `flickSpeed` and `flickLerp`: how far a flick glides on, and how quickly it comes to rest.
+- `eventsTarget`: an element, or `window`, outside the scroller whose wheel turns and finger move it too.
 
 ### Fixed
 

@@ -28,8 +28,8 @@ const SvifaContext = createContext<Accessor<Svifa | null>>(() => null)
 
 /**
  * Smooth scrolling as a component. Render it once, near the root; its props are Svifa's options. Changing `lerp`, `duration`,
- * `easing`, `wheel`, `wheelSpeed`, `touch`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it made; changing `scroller`,
- * `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it reaches the Svifa with
+ * `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`, `flickLerp`, `input`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate` or `snap` retunes the Svifa it made; changing `scroller`,
+ * `axis`, `subpixel` (true, false or a selector), `eventsTarget`, `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it reaches the Svifa with
  * `useSvifa`. On the server it renders only what it holds.
  *
  * @example
@@ -45,11 +45,12 @@ export function SmoothScroll(props: SmoothScrollProps): JSX.Element {
         scroller,
         () => props.axis,
         () => subpixelKey(props.subpixel),
+        () => props.eventsTarget,
         () => props.infinite,
         () => props.reducedMotion,
         () => props.autoRaf,
       ],
-      ([target, axis, , infinite, reducedMotion, autoRaf]) => {
+      ([target, axis, , eventsTarget, infinite, reducedMotion, autoRaf]) => {
         if (target === null) return
         // a subpixel list or function is read through the props as they are, so a new one each time is no change
         const made = untrack(
@@ -59,6 +60,7 @@ export function SmoothScroll(props: SmoothScrollProps): JSX.Element {
               scroller: target,
               axis,
               subpixel: subpixelOf(() => props.subpixel),
+              eventsTarget,
               infinite,
               reducedMotion,
               autoRaf,

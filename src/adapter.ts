@@ -13,6 +13,8 @@ export const feelOf = (options: TunableOptions): TunableOptions => ({
   wheel: options.wheel,
   wheelSpeed: options.wheelSpeed,
   touch: options.touch,
+  flickSpeed: options.flickSpeed,
+  flickLerp: options.flickLerp,
   input: options.input,
   nested: options.nested,
   native: options.native,

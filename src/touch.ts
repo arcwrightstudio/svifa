@@ -6,8 +6,8 @@
 /** A glide after a flick closes this share of what is left every sixtieth of a second, so it goes a third of a second's worth on. */
 export const FLICK_LERP = 0.05
 
-/** How far a flick at `velocity` pixels a second glides on, starting at that velocity. */
-export const flickOf = (velocity: number): number => velocity / (FLICK_LERP * 60)
+/** How far a flick at `velocity` pixels a second glides on, closing in by `lerp`, so that it starts at that velocity. */
+export const flickOf = (velocity: number, lerp: number): number => velocity / (lerp * 60)
 
 // How near a finger must come to an end of the selected text for the gesture to be the browser's, which may be dragging that end.
 const HANDLE = 40

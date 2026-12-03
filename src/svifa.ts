@@ -37,8 +37,8 @@ type Turn = { turn: number; sideways: boolean }
 type OlderMediaQueryList = { addListener(listener: () => void): void; removeListener(listener: () => void): void }
 
 /** The options as Svifa uses them, every default filled in. */
-type Settings = Required<Omit<SvifaOptions, 'scroller' | 'duration' | 'input' | 'native'>> &
-  Pick<SvifaOptions, 'duration' | 'input' | 'native'>
+type Settings = Required<Omit<SvifaOptions, 'scroller' | 'eventsTarget' | 'duration' | 'input' | 'native'>> &
+  Pick<SvifaOptions, 'eventsTarget' | 'duration' | 'input' | 'native'>
 /** The options in use, every default filled in (read only: change them with `configure`). */
 export type ResolvedOptions = Readonly<Settings>
 
@@ -62,7 +62,19 @@ let forBox = false
 const READY_BOXES = 64
 
 // The options a Svifa made for a box takes from the one that made it, now and whenever they change.
-const PASSED = ['lerp', 'duration', 'easing', 'wheel', 'wheelSpeed', 'input', 'nested', 'native', 'snap'] as const
+const PASSED = [
+  'lerp',
+  'duration',
+  'easing',
+  'wheel',
+  'wheelSpeed',
+  'flickSpeed',
+  'flickLerp',
+  'input',
+  'nested',
+  'native',
+  'snap',
+] as const
 
 const SIDEWAYS = new Set(['auto', 'scroll', 'overlay'])
 
@@ -117,6 +129,9 @@ const complain = (error: unknown) =>
   void setTimeout(() => {
     throw error
   })
+
+// A multiple given as an option: a finite number, never below 0.
+const speedOr = (value: number | undefined, fallback: number) => Math.max(0, finiteOr(value, fallback))
 
 // An easing given as an option, or the fallback when it is not a function (a script build is given whatever a page passes).
 const easingOr = (value: Easing | undefined, fallback: Easing) => (typeof value === 'function' ? value : fallback)
@@ -195,6 +210,8 @@ export class Svifa {
   private locked = false // a scrollTo with `lock` is under way
   private held = false // lock() holds the wheel until unlock()
   private finger: Finger | null = null // the gesture under way, with the touch option
+  private readonly outside: EventTarget | null // the eventsTarget option: also listened to
+  private readonly heard = new WeakSet<Event>() // with it, the events already taken, which may pass both
   private stopped = false
   private destroyed = false
   private frame = 0
@@ -222,18 +239,21 @@ export class Svifa {
       wheelSpeed: finiteOr(options.wheelSpeed, 1),
       input: options.input,
       touch: options.touch === true,
+      flickSpeed: speedOr(options.flickSpeed, 1),
+      flickLerp: lerpOr(options.flickLerp, FLICK_LERP),
+      eventsTarget: options.eventsTarget,
       nested: nestedOr(options.nested),
       native: options.native,
       chain: options.chain ?? true,
       subpixel: subpixelOr(options.subpixel),
       anchors: options.anchors ?? false,
+      stopOnNavigate: options.stopOnNavigate === true,
       snap: options.snap === true,
       infinite: options.infinite === true,
-      stopOnNavigate: options.stopOnNavigate === true,
       reducedMotion: options.reducedMotion ?? true,
       autoRaf: options.autoRaf ?? true,
     }
-    if (options.scroller instanceof Element && shadowed(options.scroller)) {
+    if ([options.scroller, options.eventsTarget].some((given) => given instanceof Element && shadowed(given))) {
       throw new Error('Svifa: this form has a control or image named after a DOM property, so Svifa cannot scroll it. Rename it.')
     }
     const axis = this.settings.axis
@@ -271,10 +291,14 @@ export class Svifa {
     this.layer?.enable(!this.reduced?.matches)
 
     const events = this.area.events
-    events.addEventListener('wheel', this.onWheel as EventListener, { passive: false })
+    const outside = options.eventsTarget
+    this.outside = outside && outside !== events && typeof outside.addEventListener === 'function' ? outside : null
+    for (const target of this.inputs()) {
+      target.addEventListener('wheel', this.onWheel as EventListener, { passive: false })
+      target.addEventListener('touchstart', this.onTouch as EventListener, { passive: true })
+    }
     events.addEventListener('scroll', this.onScroll, { passive: true })
     events.addEventListener('scrollend', this.onScrollEnd, { capture: true })
-    events.addEventListener('touchstart', this.onTouch as EventListener, { passive: true })
     if (this.settings.touch) this.followFinger(true)
     events.addEventListener('pointerdown', this.onPointerDown as EventListener, { passive: true })
     events.addEventListener('keydown', this.onKey as EventListener, { passive: true })
@@ -424,8 +448,8 @@ export class Svifa {
   }
 
   /**
-   * Changes how Svifa feels while the page is open: `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `nested`, `native`, `chain`,
-   * `anchors` and `snap`, each as described for the options. Each one given replaces the one in use, from the next glide or wheel turn;
+   * Changes how Svifa feels while the page is open: `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`, `flickLerp`,
+   * `input`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate` and `snap`, each as described for the options. Each one given replaces the one in use, from the next glide or wheel turn;
    * `duration: undefined` goes back to gliding by `lerp`. A number that is not a finite one leaves that option as it was. The other
    * options belong to the scroller itself and are set when Svifa is made.
    *
@@ -443,6 +467,8 @@ export class Svifa {
     if ('easing' in changes) settings.easing = easingOr(changes.easing, easeOut)
     if ('wheel' in changes) settings.wheel = changes.wheel !== false
     if ('wheelSpeed' in changes) settings.wheelSpeed = finiteOr(changes.wheelSpeed, settings.wheelSpeed)
+    if ('flickSpeed' in changes) settings.flickSpeed = speedOr(changes.flickSpeed, settings.flickSpeed)
+    if ('flickLerp' in changes) settings.flickLerp = lerpOr(changes.flickLerp, settings.flickLerp)
     if ('input' in changes) settings.input = changes.input
     if ('touch' in changes) {
       const had = settings.touch
@@ -591,10 +617,12 @@ export class Svifa {
     for (const track of this.tracks) clearTimeout(track.still)
 
     const events = this.area.events
-    events.removeEventListener('wheel', this.onWheel as EventListener)
+    for (const target of this.inputs()) {
+      target.removeEventListener('wheel', this.onWheel as EventListener)
+      target.removeEventListener('touchstart', this.onTouch as EventListener)
+    }
     events.removeEventListener('scroll', this.onScroll)
     events.removeEventListener('scrollend', this.onScrollEnd, { capture: true })
-    events.removeEventListener('touchstart', this.onTouch as EventListener)
     this.followFinger(false)
     events.removeEventListener('pointerdown', this.onPointerDown as EventListener)
     events.removeEventListener('keydown', this.onKey as EventListener)
@@ -614,7 +642,27 @@ export class Svifa {
 
   // ---- input
 
+  // What the wheel and a finger are listened for on: the scroller, and what the eventsTarget option names.
+  private inputs(): EventTarget[] {
+    return this.outside ? [this.area.events, this.outside] : [this.area.events]
+  }
+
+  // Whether this is the first time an event is seen: one inside an eventsTarget around the scroller passes both.
+  private first(event: Event) {
+    if (!this.outside) return true
+    if (this.heard.has(event)) return false
+    this.heard.add(event)
+    return true
+  }
+
+  // Where a movement is looked at up to for a box that takes it: the scroller, or for one outside it, the eventsTarget.
+  private boundary(event: Event): EventTarget {
+    const root = this.area.root
+    return !this.outside || event.composedPath().includes(root) ? root : this.outside
+  }
+
   private onWheel = (event: WheelEvent) => {
+    if (!this.first(event)) return
     // zooming, already handled by something else, or part of a gesture the browser has already begun scrolling on its own
     if (event.ctrlKey || event.defaultPrevented || !event.cancelable) return
     // stopped or locked, the wheel is held whatever the other settings (a box of its own inside still takes it)
@@ -629,7 +677,7 @@ export class Svifa {
     const sideways = Math.abs(delta.x) > Math.abs(delta.y) ? [{ turn: delta.x, sideways: true }] : null
     for (const { turn, sideways: across } of turns ?? sideways ?? []) {
       if (turn === 0) continue
-      const inside = takenInside(event, root, across, turn, this.settings.nested, this.settings.native)
+      const inside = takenInside(event, this.boundary(event), across, turn, this.settings.nested, this.settings.native)
       if (inside === null) continue
       if (inside !== 'native') this.passOn(inside, event)
       return
@@ -913,6 +961,7 @@ export class Svifa {
   // A finger on the screen or a middle-button press (the browser's autoscroll) takes over from a glide. With the touch option, one
   // finger begins a gesture Svifa may move the scroller for, and while it is stopped or locked a finger moves nothing.
   private onTouch = (event: TouchEvent) => {
+    if (!this.first(event)) return
     const touch = this.settings.touch
     if (this.isGliding && !(touch && (this.stopped || this.isLocked))) this.halt()
     // a start something on the page has taken (a drawing pad, a slider) is not Svifa's to move for
@@ -923,11 +972,12 @@ export class Svifa {
   // The listeners the touch option needs beside the one for a finger's arrival: one for its movements that may hold the browser's
   // scrolling, put on only while the option is on, so a page without it keeps the browser's fastest touch scrolling.
   private followFinger(on: boolean) {
-    const events = this.area.events
     const set = on ? 'addEventListener' : 'removeEventListener'
-    events[set]('touchmove', this.onTouchMove as EventListener, { passive: false })
-    events[set]('touchend', this.onTouchEnd as EventListener, { passive: true })
-    events[set]('touchcancel', this.dropFinger, { passive: true })
+    for (const target of this.inputs()) {
+      target[set]('touchmove', this.onTouchMove as EventListener, { passive: false })
+      target[set]('touchend', this.onTouchEnd as EventListener, { passive: true })
+      target[set]('touchcancel', this.dropFinger, { passive: true })
+    }
     if (!on) this.finger = null
   }
 
@@ -936,6 +986,7 @@ export class Svifa {
   }
 
   private onTouchMove = (event: TouchEvent) => {
+    if (!this.first(event)) return
     const finger = this.finger
     if (!finger || finger.ours === false) return
     // two fingers (a zoom), a gesture the browser has begun to scroll, or one something else has taken: the browser's
@@ -966,10 +1017,10 @@ export class Svifa {
     if (!finger?.ours || event.touches.length > 0 || this.stopped || this.isLocked) return
     const velocity = finger.velocity(event.timeStamp)
     const goals = this.tracks.map((track) => {
-      const on = flickOf(this.along(track, velocity))
-      return on === 0 ? undefined : this.reach(track, track.scroll + on)
+      const on = this.settings.flickSpeed * flickOf(this.along(track, velocity), this.settings.flickLerp)
+      return on === 0 ? undefined : this.reach(track, (track.motion ? track.goal : track.value) + on)
     })
-    if (goals.some((goal) => goal !== undefined)) this.glideTo(goals, { lerp: FLICK_LERP }, false, event.timeStamp)
+    if (goals.some((goal) => goal !== undefined)) this.glideTo(goals, { lerp: this.settings.flickLerp }, false, event.timeStamp)
   }
 
   // Whether Svifa moves the scroller for a gesture that begins with `movement`.
@@ -978,7 +1029,7 @@ export class Svifa {
     // across a scroller that moves one way, the swipe is for whatever else it is for
     if (this.tracks.length === 1 && across !== this.area.horizontal) return false
     const turn = across ? movement.x : movement.y
-    if (takenInside(event, this.area.root, across, turn, this.settings.nested, this.settings.native) !== null) return false
+    if (takenInside(event, this.boundary(event), across, turn, this.settings.nested, this.settings.native) !== null) return false
     if (holding) return true
     if (this.reduced?.matches || this.area.snaps) return false
     // at its end the way the finger goes, the browser's own: the page around an element, pull to refresh, the bounce at an end

@@ -43,7 +43,8 @@ export type Inside = { box: HTMLElement; feel: TunableOptions | null }
  */
 export function takenInside(
   event: Event,
-  scroller: Element,
+  // where the walk up from the event ends: the scroller, or for a movement over something outside it, that
+  scroller: EventTarget,
   horizontal: boolean,
   delta: number,
   nested: Nested,

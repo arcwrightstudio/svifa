@@ -27,8 +27,8 @@ const SvifaContext = createContext<Svifa | null>(null)
 
 /**
  * Smooth scrolling as a component. Render it once, near the root (in Next.js, in the root layout); its props are Svifa's options.
- * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it
- * made, and one taken off goes back to its default; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or
+ * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`, `flickLerp`, `input`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate` or `snap` retunes the Svifa it
+ * made, and one taken off goes back to its default; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `eventsTarget`, `infinite`, `reducedMotion` or
  * `autoRaf` makes it again. Anything rendered inside it
  * reaches the Svifa with `useSvifa`.
  *
@@ -66,7 +66,7 @@ export function useSvifa(onScroll?: (svifa: Svifa) => void): Svifa | null {
 // retuned in place. A `subpixel` list or function is read through the latest one given, so a new one on each render (an inline
 // arrow) is not a change.
 function useMadeSvifa(options: Omit<SmoothScrollProps, 'children'>) {
-  const { scroller, axis, subpixel, infinite, reducedMotion, autoRaf } = options
+  const { scroller, axis, subpixel, eventsTarget, infinite, reducedMotion, autoRaf } = options
   const [svifa, setSvifa] = useState<Svifa | null>(null)
   const latest = useRef(options)
   useEffect(() => {
@@ -84,6 +84,7 @@ function useMadeSvifa(options: Omit<SmoothScrollProps, 'children'>) {
       scroller: target,
       axis,
       subpixel: source,
+      eventsTarget,
       infinite,
       reducedMotion,
       autoRaf,
@@ -93,7 +94,7 @@ function useMadeSvifa(options: Omit<SmoothScrollProps, 'children'>) {
       made.destroy()
       setSvifa(null)
     }
-  }, [scroller, axis, named, infinite, reducedMotion, autoRaf])
+  }, [scroller, axis, named, eventsTarget, infinite, reducedMotion, autoRaf])
 
   useEffect(() => {
     svifa?.configure(feelOf(options))

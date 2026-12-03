@@ -30,8 +30,8 @@ const SvifaContext = createContext<Accessor<Svifa | null> | null>(null)
 
 /**
  * Smooth scrolling as a component, for Solid 2. Render it once, near the root; its props are Svifa's options. Changing `lerp`,
- * `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it made; changing
- * `scroller`, `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it reaches
+ * `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`, `flickLerp`, `input`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate` or `snap` retunes the Svifa it made; changing
+ * `scroller`, `axis`, `subpixel` (true, false or a selector), `eventsTarget`, `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it reaches
  * the Svifa with `useSvifa`. On the server it renders only what it holds.
  *
  * @example
@@ -43,13 +43,15 @@ export function SmoothScroll(props: SmoothScrollProps): Element {
   const scroller = createMemo(() => (typeof props.scroller === 'function' ? props.scroller() : props.scroller))
   const axis = createMemo(() => props.axis)
   const subpixel = createMemo(() => subpixelKey(props.subpixel))
+  const eventsTarget = createMemo(() => props.eventsTarget)
   const infinite = createMemo(() => props.infinite)
   const reducedMotion = createMemo(() => props.reducedMotion)
   const autoRaf = createMemo(() => props.autoRaf)
   createEffect(
     () => {
       subpixel()
-      return { target: scroller(), axis: axis(), infinite: infinite(), reducedMotion: reducedMotion(), autoRaf: autoRaf() }
+      const shape = { target: scroller(), axis: axis(), eventsTarget: eventsTarget(), infinite: infinite() }
+      return { ...shape, reducedMotion: reducedMotion(), autoRaf: autoRaf() }
     },
     (shape) => {
       if (shape.target === null) return
@@ -61,6 +63,7 @@ export function SmoothScroll(props: SmoothScrollProps): Element {
             axis: shape.axis,
             // a subpixel list or function is read through the props as they are, so a new one each time is no change
             subpixel: subpixelOf(() => untrack(() => props.subpixel)),
+            eventsTarget: shape.eventsTarget,
             infinite: shape.infinite,
             reducedMotion: shape.reducedMotion,
             autoRaf: shape.autoRaf,

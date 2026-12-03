@@ -38,6 +38,9 @@ const PROPS = {
   wheel: flag,
   wheelSpeed: Number,
   touch: flag,
+  flickSpeed: Number,
+  flickLerp: Number,
+  eventsTarget: { type: Object as PropType<SmoothScrollProps['eventsTarget']>, default: undefined },
   input: Function as PropType<SmoothScrollProps['input']>,
   nested: { type: [Boolean, String, Function] as PropType<SmoothScrollProps['nested']>, default: undefined },
   native: Function as PropType<SmoothScrollProps['native']>,
@@ -53,8 +56,8 @@ const PROPS = {
 
 /**
  * Smooth scrolling as a component. Render it once, near the root (in Nuxt, in `app.vue` or a layout); its props are Svifa's options.
- * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `input`, `nested`, `native`, `chain`, `anchors` or `snap` retunes the Svifa it
- * made; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it
+ * Changing `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`, `flickLerp`, `input`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate` or `snap` retunes the Svifa it
+ * made; changing `scroller`, `axis`, `subpixel` (true, false or a selector), `eventsTarget`, `infinite`, `reducedMotion` or `autoRaf` makes it again. Anything inside it
  * reaches the Svifa with `useSvifa`. It renders only what it holds.
  *
  * @example
@@ -75,10 +78,10 @@ export const SmoothScroll: DefineSetupFnComponent<SmoothScrollProps> = defineCom
       takeOff()
       const scroller = unref(props.scroller)
       if (!mounted || scroller === null) return
-      const { axis, infinite, reducedMotion, autoRaf } = props
+      const { axis, eventsTarget, infinite, reducedMotion, autoRaf } = props
       // a subpixel list or function is read through the props as they are, so a new one each time is no change
       const subpixel = subpixelOf(() => props.subpixel)
-      svifa.value = new Svifa({ ...feelOf(props), scroller, axis, subpixel, infinite, reducedMotion, autoRaf })
+      svifa.value = new Svifa({ ...feelOf(props), scroller, axis, subpixel, eventsTarget, infinite, reducedMotion, autoRaf })
     }
     onMounted(() => {
       mounted = true
@@ -89,7 +92,15 @@ export const SmoothScroll: DefineSetupFnComponent<SmoothScrollProps> = defineCom
       takeOff()
     })
     watch(
-      () => [unref(props.scroller), props.axis, subpixelKey(props.subpixel), props.infinite, props.reducedMotion, props.autoRaf],
+      () => [
+        unref(props.scroller),
+        props.axis,
+        subpixelKey(props.subpixel),
+        props.eventsTarget,
+        props.infinite,
+        props.reducedMotion,
+        props.autoRaf,
+      ],
       make
     )
     // how it feels is retuned in place

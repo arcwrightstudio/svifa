@@ -92,6 +92,27 @@ export interface SvifaOptions {
   touch?: boolean
 
   /**
+   * With `touch`, how far a flick glides on, as a multiple of the usual distance: 2 goes twice as far, 0 ends the glide where the
+   * finger lifts.
+   * @default 1
+   */
+  flickSpeed?: number
+
+  /**
+   * With `touch`, how quickly the glide after a flick comes to rest, as `lerp` does for the wheel (above 0, at most 1). It leaves the
+   * finger at the finger's own speed either way, so lower goes further and longer, higher stops sooner.
+   * @default 0.05
+   */
+  flickLerp?: number
+
+  /**
+   * An element, or `window`, outside the scroller whose wheel turns (and, with `touch`, finger) move the scroller too: a fixed header
+   * over a scrolling panel, or the whole window around one. The scroller still takes its own, and a scrolling box inside the element
+   * still takes what it can.
+   */
+  eventsTarget?: Window | Element
+
+  /**
    * Sees every movement of the wheel (and, with `touch`, of a finger) before Svifa uses it. Change `x` and `y` (in pixels) to change how far it goes, or return
    * `false` to leave this one to the browser. Asked by the Svifa that moves for it: for a box inside, the box's.
    *
@@ -147,6 +168,13 @@ export interface SvifaOptions {
   anchors?: boolean | ScrollToOptions
 
   /**
+   * Stop a glide under way when a link to another page of the site is followed, so an app that changes pages without loading them
+   * does not carry the old page's glide on to the new one.
+   * @default false
+   */
+  stopOnNavigate?: boolean
+
+  /**
    * Glide to the snap points the page sets in CSS: `scroll-snap-type` on the scroller, `scroll-snap-align` on what it holds. The wheel
    * moves as far as it would without snapping, and the glide comes to rest on the nearest snap point; with `mandatory`, a turn too
    * small to get halfway there still goes on to the next one, so one notch or one trackpad swipe moves one point, and with
@@ -165,13 +193,6 @@ export interface SvifaOptions {
    * @default false
    */
   infinite?: boolean
-
-  /**
-   * Stop a glide under way when a link to another page of the site is followed, so an app that changes pages without loading them
-   * does not carry the old page's glide on to the new one.
-   * @default false
-   */
-  stopOnNavigate?: boolean
 
   /**
    * Follow the reader's reduced-motion setting: while it is on, the wheel is left to the browser and `scrollTo` moves at once.
@@ -196,7 +217,21 @@ export interface Movement {
 /** The options `configure` can change while Svifa runs: how it feels, as opposed to what it scrolls. */
 export type TunableOptions = Pick<
   SvifaOptions,
-  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'touch' | 'input' | 'nested' | 'native' | 'chain' | 'anchors' | 'stopOnNavigate' | 'snap'
+  | 'lerp'
+  | 'duration'
+  | 'easing'
+  | 'wheel'
+  | 'wheelSpeed'
+  | 'touch'
+  | 'flickSpeed'
+  | 'flickLerp'
+  | 'input'
+  | 'nested'
+  | 'native'
+  | 'chain'
+  | 'anchors'
+  | 'stopOnNavigate'
+  | 'snap'
 >
 
 /** Options for one glide made with `scrollTo`. */
