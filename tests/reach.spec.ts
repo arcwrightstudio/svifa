@@ -36,6 +36,28 @@ async function ready(page: Page, body = '', css = '') {
   })
 }
 
+test.describe('Svifa.get', () => {
+  test('is the Svifa of a scroller, one made for a box inside too, and null without one', async ({ page }) => {
+    await ready(
+      page,
+      '<div id="box" style="height: 200px; overflow: auto"><div style="height: 900px"></div></div><div class="tall"></div>'
+    )
+    const seen = await page.evaluate(() => {
+      const w = window as any
+      const box = document.getElementById('box')!
+      const none = w.Svifa.get(window)
+      const g = (w.g = new w.Svifa({ autoRaf: false }))
+      const page = [w.Svifa.get(window) === g, w.Svifa.get(document.documentElement) === g, w.Svifa.get(document.body) === g]
+      w.wheel(box, 50)
+      const inside = w.Svifa.get(box)
+      const made = inside instanceof w.Svifa && inside !== g
+      g.destroy()
+      return { none, page, made, after: [w.Svifa.get(window), w.Svifa.get(box)] }
+    })
+    expect(seen).toEqual({ none: null, page: [true, true, true], made: true, after: [null, null] })
+  })
+})
+
 test.describe('selected text', () => {
   test('a finger on the end of a selection is the browser own, so its handles can be dragged', async ({ page }) => {
     await ready(

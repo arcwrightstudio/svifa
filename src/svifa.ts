@@ -287,6 +287,17 @@ export class Svifa {
     }
   }
 
+  /**
+   * The Svifa of a scroller: the one made for the page (`window`, `<html>` or `<body>`) or for an element, one that Svifa made by itself for a
+   * scrolling box inside included. Null when it has none.
+   */
+  static get(scroller: Window | Element): Svifa | null {
+    if (typeof window === 'undefined') return null
+    const page = scroller === window || scroller === document.body || scroller === document.documentElement
+    const found = installed.get(scroller as HTMLElement) ?? (page ? installed.get(document.documentElement) : undefined)
+    return found && !found.destroyed ? found : null
+  }
+
   // ---- what anyone may read
 
   /**

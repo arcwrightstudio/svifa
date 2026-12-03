@@ -13,6 +13,7 @@ Svifa follows [semantic versioning](https://semver.org).
 - `input`: sees every movement of the wheel before Svifa uses it, to change it or leave it to the browser.
 - Switching guides in the README, one for each library it compares Svifa with.
 - Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
+- `Svifa.get(scroller)`: the Svifa that moves a scroller, the one made for a box inside included.
 
 ### Fixed
 
