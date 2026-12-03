@@ -58,6 +58,32 @@ test.describe('Svifa.get', () => {
   })
 })
 
+test.describe('stopOnNavigate', () => {
+  const LINKS = '<a id="away" href="/other">away</a><a id="here" href="#low">here</a><div class="tall"></div><p id="low">low</p>'
+
+  for (const [on, gliding] of [
+    [true, false],
+    [false, true],
+  ]) {
+    test(`${on ? 'stops' : 'left off, leaves'} a glide when a link to another page of an app is followed`, async ({ page }) => {
+      await ready(page, LINKS)
+      const result = await page.evaluate((on) => {
+        const w = window as any
+        // an app's router takes the click for itself, as routers do
+        for (const link of document.querySelectorAll('a')) link.addEventListener('click', (event) => event.preventDefault())
+        w.g = new w.Svifa({ autoRaf: false, stopOnNavigate: on })
+        w.wheel(window, 500)
+        w.frame(w.g, 60, 3)
+        document.getElementById('here')!.click()
+        const same = w.g.isGliding
+        document.getElementById('away')!.click()
+        return [same, w.g.isGliding]
+      }, on)
+      expect(result).toEqual([true, gliding])
+    })
+  }
+})
+
 test.describe('selected text', () => {
   test('a finger on the end of a selection is the browser own, so its handles can be dragged', async ({ page }) => {
     await ready(
@@ -79,6 +105,23 @@ test.describe('selected text', () => {
     })
     expect(result).toEqual([false, false, true])
   })
+})
+
+test('a router on the link that changes the address at once still has the glide stopped', async ({ page }) => {
+  await ready(page, '<a id="away" href="/other">away</a><div class="tall"></div>')
+  const gliding = await page.evaluate(() => {
+    const w = window as any
+    document.getElementById('away')!.addEventListener('click', (event) => {
+      event.preventDefault()
+      history.pushState(null, '', '/other')
+    })
+    w.g = new w.Svifa({ autoRaf: false, stopOnNavigate: true })
+    w.wheel(window, 500)
+    w.frame(w.g, 60, 3)
+    document.getElementById('away')!.click()
+    return w.g.isGliding
+  })
+  expect(gliding).toBe(false)
 })
 
 test('the ends of a selection over lines of right-to-left text are left to the browser too', async ({ page }) => {

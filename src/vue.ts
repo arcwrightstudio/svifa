@@ -44,6 +44,7 @@ const PROPS = {
   chain: flag,
   subpixel: { type: [Boolean, String, Array, Function, Object] as PropType<SmoothScrollProps['subpixel']>, default: undefined },
   anchors: { type: [Boolean, Object] as PropType<SmoothScrollProps['anchors']>, default: undefined },
+  stopOnNavigate: flag,
   snap: flag,
   infinite: flag,
   reducedMotion: flag,

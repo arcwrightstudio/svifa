@@ -14,6 +14,7 @@ Svifa follows [semantic versioning](https://semver.org).
 - Switching guides in the README, one for each library it compares Svifa with.
 - Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
 - `Svifa.get(scroller)`: the Svifa that moves a scroller, the one made for a box inside included.
+- `stopOnNavigate`: stop the glide under way when a link to another page of the site is followed.
 
 ### Fixed
 

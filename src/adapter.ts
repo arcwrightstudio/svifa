@@ -18,6 +18,7 @@ export const feelOf = (options: TunableOptions): TunableOptions => ({
   native: options.native,
   chain: options.chain,
   anchors: options.anchors,
+  stopOnNavigate: options.stopOnNavigate,
   snap: options.snap,
 })
 

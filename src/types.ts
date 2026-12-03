@@ -167,6 +167,13 @@ export interface SvifaOptions {
   infinite?: boolean
 
   /**
+   * Stop a glide under way when a link to another page of the site is followed, so an app that changes pages without loading them
+   * does not carry the old page's glide on to the new one.
+   * @default false
+   */
+  stopOnNavigate?: boolean
+
+  /**
    * Follow the reader's reduced-motion setting: while it is on, the wheel is left to the browser and `scrollTo` moves at once.
    * @default true
    */
@@ -189,7 +196,7 @@ export interface Movement {
 /** The options `configure` can change while Svifa runs: how it feels, as opposed to what it scrolls. */
 export type TunableOptions = Pick<
   SvifaOptions,
-  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'touch' | 'input' | 'nested' | 'native' | 'chain' | 'anchors' | 'snap'
+  'lerp' | 'duration' | 'easing' | 'wheel' | 'wheelSpeed' | 'touch' | 'input' | 'nested' | 'native' | 'chain' | 'anchors' | 'stopOnNavigate' | 'snap'
 >
 
 /** Options for one glide made with `scrollTo`. */

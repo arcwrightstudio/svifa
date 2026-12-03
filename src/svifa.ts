@@ -132,6 +132,18 @@ const fragmentOf = (href: string) => {
   return at < 0 ? null : href.slice(at)
 }
 
+// The link of this site that a click follows in this window, or null: another button, a held key, a download or another site.
+function followedLink(event: MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
+  const link = event.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement)
+  if (!link || !link.hasAttribute('href') || link.hasAttribute('download')) return null
+  if (link.target && link.target !== '_self') return null
+  const url = new URL(link.href, location.href)
+  return url.origin === location.origin ? { link, url } : null
+}
+
+const samePage = (url: URL) => url.pathname === location.pathname && url.search === location.search
+
 // A link's '#fragment' as the id it names; a malformed escape is taken as written.
 function decodeHash(hash: string) {
   const raw = hash.slice(1)
@@ -217,6 +229,7 @@ export class Svifa {
       anchors: options.anchors ?? false,
       snap: options.snap === true,
       infinite: options.infinite === true,
+      stopOnNavigate: options.stopOnNavigate === true,
       reducedMotion: options.reducedMotion ?? true,
       autoRaf: options.autoRaf ?? true,
     }
@@ -265,7 +278,7 @@ export class Svifa {
     if (this.settings.touch) this.followFinger(true)
     events.addEventListener('pointerdown', this.onPointerDown as EventListener, { passive: true })
     events.addEventListener('keydown', this.onKey as EventListener, { passive: true })
-    if (this.settings.anchors) document.addEventListener('click', this.onClick)
+    this.followClicks()
     window.addEventListener('resize', this.onResize, { passive: true })
     // the reduced-motion setting can change while the page is open (older Safari only has addListener)
     if (this.reduced) {
@@ -440,12 +453,9 @@ export class Svifa {
     if ('native' in changes) settings.native = changes.native
     if ('chain' in changes) settings.chain = changes.chain !== false
     if ('snap' in changes) settings.snap = changes.snap === true
-    if ('anchors' in changes) {
-      const had = Boolean(settings.anchors)
-      settings.anchors = changes.anchors ?? false
-      if (!had && settings.anchors) document.addEventListener('click', this.onClick)
-      if (had && !settings.anchors) document.removeEventListener('click', this.onClick)
-    }
+    if ('anchors' in changes) settings.anchors = changes.anchors ?? false
+    if ('stopOnNavigate' in changes) settings.stopOnNavigate = changes.stopOnNavigate === true
+    this.followClicks()
     // The Svifas made for boxes inside feel the same, but for what the nested option gave each of its own. When what decides for a
     // box changes (a component hands over its functions again on every render), each is asked again and retuned where it is, so a box
     // gliding goes on gliding
@@ -589,6 +599,7 @@ export class Svifa {
     events.removeEventListener('pointerdown', this.onPointerDown as EventListener)
     events.removeEventListener('keydown', this.onKey as EventListener)
     document.removeEventListener('click', this.onClick)
+    window.removeEventListener('click', this.onLeave, true)
     window.removeEventListener('resize', this.onResize)
     if (this.reduced) {
       if (typeof this.reduced.removeEventListener === 'function') this.reduced.removeEventListener('change', this.onMotionSetting)
@@ -1013,16 +1024,29 @@ export class Svifa {
     this.halt()
   }
 
+  // Clicks are listened for only while an option has a use for them.
+  private followClicks() {
+    const { anchors, stopOnNavigate } = this.settings
+    if (anchors) document.addEventListener('click', this.onClick)
+    else document.removeEventListener('click', this.onClick)
+    // on the way down, before an app's router has taken the click and changed the address
+    if (stopOnNavigate) window.addEventListener('click', this.onLeave, true)
+    else window.removeEventListener('click', this.onLeave, true)
+  }
+
+  // A link to another page of the site (with the stopOnNavigate option): an app may show it in this one, so the glide ends here.
+  private onLeave = (event: MouseEvent) => {
+    const followed = followedLink(event)
+    if (followed && !samePage(followed.url) && this.isGliding) this.halt()
+  }
+
   // A same-page link (with the anchors option): glide to the place, and do what the browser's own jump does besides: put the link in
   // the address as a new history entry, send hashchange, and (when the link was pressed from the keyboard, as a skip link is) carry
   // keyboard focus to the place.
   private onClick = (event: MouseEvent) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const link = event.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement)
-    if (!link || !link.hasAttribute('href') || link.hasAttribute('download')) return
-    if (link.target && link.target !== '_self') return
-    const url = new URL(link.href, location.href)
-    if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search) return
+    const followed = followedLink(event)
+    if (!followed || !samePage(followed.url) || event.defaultPrevented) return
+    const { link, url } = followed
     // only a link to a place on this page: '#', '#top' or '#id'
     if (!url.hash && !link.getAttribute('href')?.endsWith('#')) return
     const id = decodeHash(url.hash)
