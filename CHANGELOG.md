@@ -4,6 +4,13 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ## 1.3.0
 
+### Changed
+
+- The package ships as ES2020, which makes it about half a kilobyte smaller. For a build tool that stops at ES2019 (webpack 4),
+  or a browser older than Chrome and Edge 80, Firefox 74 or Safari 13.1, the same code is under `legacy`:
+  `@arcwrightstudio/svifa/legacy`, `/legacy/react`, `/legacy/vue`, `/legacy/svelte`, `/legacy/solid` and
+  `dist/legacy/svifa.global.min.js`.
+
 ### Added
 
 - `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling

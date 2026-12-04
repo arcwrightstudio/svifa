@@ -5,10 +5,11 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
+import { parse } from 'acorn'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // a script run by Node from inside the project (so bare names such as 'react' resolve), in the ignored test-results folder
@@ -20,7 +21,64 @@ const node = (code: string, type: 'module' | 'commonjs') => {
   return execFileSync(process.execPath, [file], { cwd: root, encoding: 'utf8' }).trim()
 }
 
+// whether an edition of ECMAScript reads a built file as it stands
+const reads = (file: string, ecmaVersion: 2019 | 2020) => {
+  try {
+    const sourceType = /\.global(\.min)?\.js$|\.cjs$/.test(file) ? 'script' : 'module'
+    parse(readFileSync(join(root, file), 'utf8'), { ecmaVersion, sourceType })
+    return true
+  } catch {
+    return false
+  }
+}
+// the entries an older build tool can be using: Nuxt 3, Angular 19 and Solid 2 never came with one that stops at ES2019
+const LEGACY = ['react', 'vue', 'svelte', 'solid']
+const built = (folder: string) => [
+  ...['svifa', ...LEGACY].flatMap((entry) => [`${folder}/${entry}.js`, `${folder}/${entry}.cjs`]),
+  `${folder}/svifa.global.js`,
+  `${folder}/svifa.global.min.js`,
+]
+
 test.describe('the package', () => {
+  test('ships ES2020, and lowers nothing further than that', () => {
+    for (const file of built('dist')) expect(reads(file, 2020), file).toBe(true)
+    expect(reads('dist/svifa.global.min.js', 2019)).toBe(false)
+  })
+
+  test('carries all of it in ES2019 as well, under legacy, for older browsers and build tools', () => {
+    for (const file of built('dist/legacy')) expect(reads(file, 2019), file).toBe(true)
+    const paths = ['legacy', ...LEGACY.map((entry) => `legacy/${entry}`)]
+    // by the package's exports
+    const found = node(
+      `console.log(JSON.stringify(${JSON.stringify(paths)}.map((path) => require.resolve('@arcwrightstudio/svifa/' + path))))`,
+      'commonjs'
+    )
+    expect((JSON.parse(found) as string[]).map((file) => relative(root, file).split(sep).join('/'))).toEqual(
+      ['svifa', ...LEGACY].map((entry) => `dist/legacy/${entry}.cjs`)
+    )
+    // and by folder, for a build tool that reads no exports (webpack 4)
+    for (const path of paths) {
+      const stub = JSON.parse(readFileSync(join(root, path, 'package.json'), 'utf8'))
+      const entry = path === 'legacy' ? 'svifa' : path.slice('legacy/'.length)
+      expect([stub.main, stub.module, stub.types].map((to) => join(root, path, to))).toEqual(
+        [`dist/legacy/${entry}.cjs`, `dist/legacy/${entry}.js`, `dist/${entry}.d.ts`].map((to) => join(root, to))
+      )
+    }
+    // a framework's entry there takes the core from beside it, never the ES2020 one
+    for (const entry of LEGACY) expect(readFileSync(join(root, `dist/legacy/${entry}.js`), 'utf8')).toContain('"./svifa.js"')
+    expect(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).files).toContain('legacy')
+  })
+
+  test('scrolls from the ES2019 script build as from the other', async ({ page }) => {
+    await page.setContent('<!doctype html><div style="height: 4000px"></div>')
+    await page.addScriptTag({ path: join(root, 'dist/legacy/svifa.global.min.js') })
+    const arrived = await page.evaluate(async () => {
+      const Svifa = (window as unknown as { Svifa: new () => { scrollTo(y: number): Promise<boolean> } }).Svifa
+      return [await new Svifa().scrollTo(500), window.scrollY]
+    })
+    expect(arrived).toEqual([true, 500])
+  })
+
   test('is as small as the README says, minified and gzipped, to within half a kilobyte', () => {
     const said = /about (\d+(?:\.\d+)?) kB minified and gzipped/.exec(readFileSync(join(root, 'README.md'), 'utf8'))
     expect(said, 'the README gives the size as "about N kB minified and gzipped"').not.toBeNull()
@@ -29,8 +87,8 @@ test.describe('the package', () => {
   })
 
   // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
-  test('stays under 18.5 kB minified and gzipped', () => {
-    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(18_500)
+  test('stays under 18 kB minified and gzipped', () => {
+    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(18_000)
   })
 
   test('has every option and member of Svifa in the README and in llms.txt', () => {

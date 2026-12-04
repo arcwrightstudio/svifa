@@ -1,0 +1,6 @@
+{
+  "main": "../../dist/legacy/solid.cjs",
+  "module": "../../dist/legacy/solid.js",
+  "types": "../../dist/solid.d.ts",
+  "sideEffects": false
+}

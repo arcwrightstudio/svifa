@@ -1,0 +1,6 @@
+{
+  "main": "../../dist/legacy/svelte.cjs",
+  "module": "../../dist/legacy/svelte.js",
+  "types": "../../dist/svelte.d.ts",
+  "sideEffects": false
+}

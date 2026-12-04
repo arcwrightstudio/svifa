@@ -1,0 +1,6 @@
+{
+  "main": "../../dist/legacy/vue.cjs",
+  "module": "../../dist/legacy/vue.js",
+  "types": "../../dist/vue.d.ts",
+  "sideEffects": false
+}
