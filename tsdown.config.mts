@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Arcwright Studio
 
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { minifySync } from 'rolldown/utils'
 import { defineConfig, type UserConfig } from 'tsdown'
 
 const { version } = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string }
@@ -29,6 +31,19 @@ const mangleProps = {
 // a build left readable has its private names shortened and nothing else changed
 const readable = { compress: false, mangle: false, codegen: { removeWhitespace: false }, mangleProps }
 const minified = { compress: true, codegen: true, mangle: { keepNames: { class: true, function: false } }, mangleProps }
+
+// The ES module build loads drawing between pixels as a second file: layer.lazy.ts takes layer.ts's place. The bundler shortens
+// private names only in a build of one file, so each file of this one is shortened here, by the same list.
+const later = {
+  name: 'svifa-layer-later',
+  resolveId: (id: string) => (id === './layer' ? resolve('src/layer.lazy.ts') : null),
+  renderChunk(code: string, chunk: { fileName: string }) {
+    if (!chunk.fileName.endsWith('.js')) return null // the type declarations pass through here too
+    const out = minifySync(chunk.fileName, code, { ...readable, module: true, sourcemap: true })
+    if (out.errors.length) throw new Error(out.errors.map((error) => error.message).join('\n'))
+    return { code: out.code, map: out.map }
+  },
+}
 
 // What every build shares: source maps, and the version written in.
 const shared: UserConfig = {
@@ -67,18 +82,26 @@ const builds = (target: 'es2020' | 'es2019', outDir: string, frameworks: string[
   const types = target === 'es2020' ? dts : false
   return [
     // for bundlers and Node: an ES module and a CommonJS module, each with its types (the CommonJS module carries the class both as
-    // Svifa and as default, as the ES module does)
-    {
-      ...common,
-      entry: { svifa: 'src/index.ts' },
-      format: ['esm', 'cjs'],
-      platform: 'neutral',
-      dts: types,
-      minify: readable,
-      outputOptions: (options, format) => (format === 'cjs' ? { ...options, exports: 'named' } : options),
-      // the folder above legacy is marked too, so one mark covers both
-      hooks: target === 'es2020' ? { 'build:done': () => writeFileSync('dist/package.json', '{\n  "type": "module"\n}\n') } : {},
-    },
+    // Svifa and as default, as the ES module does). The ES module in ES2020 loads drawing between pixels as a second file.
+    ...(['esm', 'cjs'] as const).map((format): UserConfig => {
+      const split = format === 'esm' && target === 'es2020'
+      return {
+        ...common,
+        entry: { svifa: 'src/index.ts' },
+        format,
+        platform: 'neutral',
+        dts: types,
+        minify: split ? false : readable,
+        plugins: split ? [later] : [],
+        outputOptions: (options) => ({
+          ...options,
+          ...(format === 'cjs' ? { exports: 'named' as const } : {}),
+          ...(split ? { chunkFileNames: 'svifa.[name].js' } : {}),
+        }),
+        // the folder above legacy is marked too, so one mark covers both
+        hooks: split ? { 'build:done': () => writeFileSync('dist/package.json', '{\n  "type": "module"\n}\n') } : {},
+      }
+    }),
     // Each framework's entry: the core stays out of it and is imported from the file beside it, the one the package's own export names
     // (./svifa.js, ./svifa.cjs), so a project holds one Svifa class whichever entry it uses and no lookup of the package by its name
     // is needed; the framework is the project's own. The React entry is a client component for frameworks with server components

@@ -4,7 +4,8 @@
 import { parentOf, shadowed } from './dom'
 import { placesPerPixel, Scroller } from './scroller'
 import { ahead, inReach, nearest, placesAhead, same, snapTypeOf, spotsOf, stopOn, type SnapType } from './snap'
-import { Subpixel, type Source } from './subpixel'
+import { withLayer } from './layer'
+import type { Source, Subpixel } from './subpixel'
 import { positionOf, resolve, reveal } from './target'
 import { around, AxisView, Track } from './track'
 import { atSelectionEnd, Finger, FLICK_LERP, flickOf } from './touch'
@@ -192,7 +193,7 @@ export class Svifa {
   private readonly _tracks: Track[]
   private readonly _main: Track
   private readonly _views: Map<Track, AxisView>
-  private readonly _layer: Subpixel | null
+  private _layer: Subpixel | null = null // once the class that draws between pixels is there, and the page can be drawn so
   // Firefox, which at a screen scale of 100% draws whole pixels whatever it is asked
   private readonly _firefox: boolean
   // the glide under way is drawn between pixels
@@ -283,12 +284,13 @@ export class Svifa {
     const pointer = !media || window.matchMedia('(any-pointer: fine)').matches
     const given = this._settings.subpixel
     const source: Source | null = given === false ? null : given === true ? (this._firefox || !pointer ? null : 'auto') : given
-    this._layer =
-      source !== null && translates && forward
-        ? new Subpixel(source, areas, { gliding: () => this.isGliding, chosen: (boxes) => this._chose(boxes), quiet: forBoxNow })
-        : null
     this._reduced = this._settings.reducedMotion && media ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
-    this._layer?.enable(!this._reduced?.matches)
+    if (source !== null && translates && forward) {
+      const host = { gliding: () => this.isGliding, chosen: (boxes: HTMLElement[]) => this._chose(boxes), quiet: forBoxNow }
+      withLayer((Layer) => {
+        if (!this._destroyed) this._adopt(new Layer(source, areas, host))
+      })
+    }
 
     const events = this._area.events
     const outside = options.eventsTarget
@@ -315,13 +317,6 @@ export class Svifa {
       this._keeper.observe(this._area.root, { attributes: true, attributeFilter: ['class'] })
     }
     this._mark()
-    // once the page has settled, a word to the developer if the subpixel list misses a sticky element it needs
-    if (this._layer) {
-      const later = typeof requestIdleCallback === 'function' ? requestIdleCallback : (run: () => void) => setTimeout(run, 500)
-      later(() => {
-        if (!this._destroyed) this._layer?.checkSticky()
-      })
-    }
   }
 
   /**
@@ -777,6 +772,18 @@ export class Svifa {
     child._lastTime = this._lastTime
     this._children.set(child, feel)
     return child
+  }
+
+  // The layer is there: in the constructor, or later in the ES module build, a glide perhaps under way (which stays on whole pixels).
+  private _adopt(layer: Subpixel) {
+    this._layer = layer
+    layer.enable(!this._reduced?.matches)
+    // once the page has settled, a word to the developer if the subpixel list misses a sticky element it needs
+    const later = typeof requestIdleCallback === 'function' ? requestIdleCallback : (run: () => void) => setTimeout(run, 500)
+    later(() => {
+      if (!this._destroyed) layer.checkSticky()
+    })
+    this._mark()
   }
 
   // The layer chose its elements again: the subpixel class follows, and each scrolling box found inside gets a Svifa of its own now,

@@ -11,6 +11,7 @@ import { runInNewContext } from 'node:vm'
 import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 import { parse } from 'acorn'
+import { build } from 'esbuild'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // a script run by Node from inside the project (so bare names such as 'react' resolve), in the ignored test-results folder
@@ -138,6 +139,31 @@ test.describe('the package', () => {
   // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
   test('stays under 16.8 kB minified and gzipped', () => {
     expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(16_800)
+  })
+
+  test('leaves drawing between pixels out of what a bundled app loads first, and keeps every other build whole', async () => {
+    const bundled = await build({
+      stdin: { contents: "import Svifa from './dist/svifa.js'\nnew Svifa()", resolveDir: root },
+      bundle: true,
+      splitting: true,
+      format: 'esm',
+      minify: true,
+      write: false,
+      metafile: true,
+      outdir: join(root, 'test-results', 'first-load'),
+      absWorkingDir: root,
+    })
+    const outputs = bundled.metafile.outputs
+    const first = new Set([Object.keys(outputs).find((file) => outputs[file]!.entryPoint)!])
+    for (const file of first)
+      for (const found of outputs[file]!.imports) if (found.kind === 'import-statement') first.add(found.path)
+    const sizes = bundled.outputFiles
+      .filter((file) => first.has(relative(root, file.path).split(sep).join('/')))
+      .map((file) => gzipSync(file.contents, { level: 9 }).length)
+    expect(Object.keys(outputs).length).toBeGreaterThan(first.size)
+    expect(sizes.reduce((all, size) => all + size, 0)).toBeLessThan(13_100)
+    for (const file of [...built('dist/legacy'), 'dist/svifa.cjs', 'dist/svifa.global.js', 'dist/svifa.global.min.js'])
+      expect(readFileSync(join(root, file), 'utf8'), file).not.toMatch(/\bimport\(/)
   })
 
   test('has every option and member of Svifa in the README and in llms.txt', () => {

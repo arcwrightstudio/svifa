@@ -254,7 +254,7 @@ Each installs and imports it as published, Yarn's Plug'n'Play mode included.
 Or load the script build, which sets `window.Svifa`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-R5tIuHNN+3XiORZIGxjtUX9kJp0n7gUCr1OaUQ5CsvmlDdMqr5gO5xLS0hx7dZSN" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-PY28KmgCUUxql2AuWJM4Mj7YwU48JKf11mKCSg2URcqnYz7QSjiLZu5IVC7hvCy2" crossorigin="anonymous"></script>
 ```
 
 Pin the exact version in the address, as here: the `integrity` hash then makes the browser refuse any file that differs from the
@@ -558,7 +558,7 @@ each page as it comes in. A script reaches the page's Svifa through the hidden e
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-R5tIuHNN+3XiORZIGxjtUX9kJp0n7gUCr1OaUQ5CsvmlDdMqr5gO5xLS0hx7dZSN" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-PY28KmgCUUxql2AuWJM4Mj7YwU48JKf11mKCSg2URcqnYz7QSjiLZu5IVC7hvCy2" crossorigin="anonymous"></script>
 <script>
   const svifa = new Svifa()
 </script>
@@ -828,6 +828,11 @@ creeps (see [Tuning the feel](#tuning-the-feel)). Firefox, at a screen scale of 
 so there Svifa gives no layers and every glide that even pace; nor on a device with only a touch screen, where nothing glides
 under a finger.
 
+Imported through a bundler (the ES module), drawing between pixels is a file of its own beside Svifa's, about 5 kB of it, asked for
+by the first `new Svifa()` that draws, so it is not part of what a page loads first. Until it arrives, glides are on whole pixels;
+if it cannot be loaded, they stay so and the console says it once. The script build, the CommonJS file and `legacy` hold all of
+Svifa in one file.
+
 To choose the blocks yourself, name them: a CSS selector, a list of elements, or a function that returns them (asked again whenever
 the page's elements change). Svifa gives each its layer. Name blocks that together cover everything that scrolls, and every sticky
 element inside a named one (Svifa names any it finds missing in the console); never an element with `position: fixed` or an
@@ -1056,8 +1061,9 @@ Firefox 97, Safari 18.2); where it is missing, a page with a scroll bar that tak
 Taking over from a key, a touch and a script's scroll is tested in all three engines, from find in page in Chromium and Firefox,
 and from a drag of the scroll bar in Chromium.
 
-Svifa works on a page with a strict Content Security Policy: it writes no inline script or style attribute, evaluates no strings,
-fetches nothing, and passes no string to a script sink, so `require-trusted-types-for 'script'` holds too. It styles elements
+Svifa works on a page with a strict Content Security Policy: it writes no inline script or style attribute, evaluates no strings
+and passes no string to a script sink, so `require-trusted-types-for 'script'` holds too. It fetches no data; the one thing the ES
+module loads is its own [second file](#drawing-between-pixels), from beside itself, as a bundler places it. It styles elements
 only through their `style` property, which no policy restricts. This is tested in all three engines.
 
 ## Package
