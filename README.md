@@ -59,7 +59,8 @@ every frame the monitor showed captured, and the drawn position of a 1 px line r
 library and browser, giving the longer of the two. Chrome 155, Edge 155 and Firefox 158 are the browsers as installed; WebKit
 27.2 is Playwright's build of Safari's engine for Windows, not Safari. The other rows come from the same pages driven in Chromium,
 Firefox and WebKit. Sizes are each page's setup bundled and minified with esbuild, JavaScript and CSS gzipped (so Svifa's figure
-includes its CSS file and differs a little from its script build's).
+includes its CSS file and differs a little from its script build's). Sizes and release dates were taken again on 4 December
+2026; the other rows are of the versions in the table's header.
 
 |                                                                                     | Svifa 1.2.0                               | Lenis 1.3.27                                                                  | Locomotive Scroll 5.0.1                 | GSAP ScrollSmoother 3.15.0                                       | Smooth Scrollbar 8.8.4                                          |
 | ----------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -70,17 +71,17 @@ includes its CSS file and differs a little from its script build's).
 | `position: sticky`                                                                  | Works                                     | Works                                                                         | Works                                   | Does not stick                                                   | Does not stick                                                  |
 | Find in page shows the match                                                        | Yes                                       | Yes                                                                           | Yes                                     | No                                                               | No                                                              |
 | Scroll-driven animations follow the page (Chromium)                                 | Yes                                       | Yes                                                                           | Yes                                     | Up to 780 px behind                                              | Do not move                                                     |
-| The wheel over a scrolling box inside the page                                      | The box glides                            | The page scrolls; with `allowNestedScroll`, the box scrolls the browser's way | The page scrolls                        | The box scrolls the browser's way                                | The page scrolls                                                |
+| The wheel over a scrolling box inside the page                                      | The box glides                            | The page scrolls; with `allowNestedScroll`, the box scrolls the browser's way (1.3.30 can glide it, with `'smooth'`) | The page scrolls                        | The box scrolls the browser's way                                | The page scrolls                                                |
 | CSS scroll snapping, one wheel notch                                                | Glides to the next snap point             | Left to the browser, which pulls it back (snap points of its own in `lenis/snap`) | Left to the browser, which pulls it back | Snap points ignored                                              | Snap points ignored                                             |
 | Same-page links                                                                     | Glide, with an offset                     | Glide, with an offset                                                         | Glide, with an offset                   | Jump                                                             | The address changes, the page stays                             |
 | A reader who asks for reduced motion                                                | No glide                                  | No smoothing                                                                  | Glides                                  | Glides                                                           | Glides                                                          |
 | Space and Page Down                                                                 | The browser's own                         | The browser's own                                                             | The browser's own                       | The browser's own                                                | Its own (Space moves 200 px)                                    |
 | Markup it needs                                                                     | None                                      | None                                                                          | None                                    | Two wrapper elements around the page                             | A container of fixed height                                     |
 | Components                                                                          | React, Vue, Svelte, Solid, Angular, Astro | React, Vue, Nuxt                                                              | None                                    | None                                                             | None                                                            |
-| Size on a page, minified and gzipped                                                | 15.6 kB                                   | 5.7 kB                                                                        | 9.1 kB                                  | 50.0 kB                                                          | 25.1 kB                                                         |
+| Size on a page, minified and gzipped, on 4 December 2026 | 17.8 kB (1.3.0) | 6.5 kB (1.3.30) | 10.2 kB (5.1.2) | 50.1 kB (3.15.1) | 25.1 kB (8.8.4) |
 | Runtime dependencies                                                                | None                                      | None                                                                          | Lenis 1.3.17                            | None                                                             | core-js, tslib                                                  |
 | License                                                                             | MIT                                       | MIT                                                                           | MIT                                     | GSAP's own no-charge license                                     | MIT                                                             |
-| Latest release                                                                      | This one                                  | 15 October 2026                                                               | 15 January 2026                         | 13 April 2026                                                    | 5 June 2023                                                     |
+| Latest release, on 4 December 2026 | This one | 1 December 2026 | 2 December 2026 | 4 November 2026 | 5 June 2023 |
 
 ## Switching to Svifa
 
@@ -237,7 +238,7 @@ Each installs and imports it as published, Yarn's Plug'n'Play mode included.
 Or load the script build, which sets `window.Svifa`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.2.0/dist/svifa.global.min.js" integrity="sha384-ubKC7QrHDs2hQc3uHQh3MttHmejOU5d9mJBKVP2xadSr/Mi0pRe6wFKsRAlAQ2uC" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-sYS4UlnIaZX4336HxOoXr5mfkZDowrhszf/AW2T3He4zimaJxNbj/NRAyD3h4qZ+" crossorigin="anonymous"></script>
 ```
 
 Pin the exact version in the address, as here: the `integrity` hash then makes the browser refuse any file that differs from the
@@ -537,8 +538,8 @@ each page as it comes in. A script reaches the page's Svifa through the hidden e
 ### A plain page
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.2.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.2.0/dist/svifa.global.min.js" integrity="sha384-ubKC7QrHDs2hQc3uHQh3MttHmejOU5d9mJBKVP2xadSr/Mi0pRe6wFKsRAlAQ2uC" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-sYS4UlnIaZX4336HxOoXr5mfkZDowrhszf/AW2T3He4zimaJxNbj/NRAyD3h4qZ+" crossorigin="anonymous"></script>
 <script>
   const svifa = new Svifa()
 </script>

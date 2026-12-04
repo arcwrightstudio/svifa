@@ -2,7 +2,7 @@
 
 Svifa follows [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.3.0
 
 ### Added
 
@@ -30,6 +30,7 @@ Svifa follows [semantic versioning](https://semver.org).
 - A form with a control named after a DOM property (`parentElement`, `children`, `contains` and others) could freeze the page.
 - `scroller={window}` in React is the page, also when an element or frame on it has the id or name `current`.
 - A `scrollTo` made by a `scroll` listener on the last frame of a glide is carried out, on a single animation frame loop.
+- A form with such a control can be scrolled to, followed as a link and snapped to, and a fixed element inside one is seen.
 - A `scroll` listener that throws no longer stops the glide or the other listeners; its error is still reported.
 - In a framework's component, a render no longer cuts off a glide in a scrolling box inside.
 - `configure({ wheel: true })` now reaches the scrolling boxes inside, and `configure({ native })` those already found.
