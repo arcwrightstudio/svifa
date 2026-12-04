@@ -4,7 +4,7 @@
 
 <p align="center"><strong>Smooth scroll for the web.</strong><br>Drawn between pixels, the same at every refresh rate, and out of the way of everything else.</p>
 
-<p align="center"><a href="https://www.npmjs.com/package/@arcwrightstudio/svifa"><img alt="npm" src="https://img.shields.io/npm/v/@arcwrightstudio/svifa?labelColor=0F121C&color=7435D9"></a> <a href="https://www.npmjs.com/package/@arcwrightstudio/svifa"><img alt="downloads" src="https://img.shields.io/npm/dm/@arcwrightstudio/svifa?labelColor=0F121C&color=7435D9"></a> <a href="https://bundlejs.com/?q=@arcwrightstudio/svifa"><img alt="size" src="https://img.shields.io/bundlejs/size/@arcwrightstudio/svifa?label=size&labelColor=0F121C&color=7435D9"></a> <a href="https://github.com/arcwrightstudio/svifa/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/arcwrightstudio/svifa/ci.yml?branch=main&label=CI&labelColor=0F121C"></a> <a href="./LICENSE"><img alt="license" src="https://img.shields.io/npm/l/@arcwrightstudio/svifa?labelColor=0F121C&color=7435D9"></a> <a href="https://www.bestpractices.dev/projects/15754"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/15754/badge"></a> <a href="https://www.bestpractices.dev/projects/15754"><img alt="OpenSSF Baseline" src="https://www.bestpractices.dev/projects/15754/baseline"></a></p>
+<p align="center"><a href="https://www.npmjs.com/package/@arcwrightstudio/svifa"><img alt="npm" src="https://img.shields.io/npm/v/@arcwrightstudio/svifa?labelColor=0F121C&color=7435D9"></a> <a href="https://bundlejs.com/?q=@arcwrightstudio/svifa"><img alt="size" src="https://img.shields.io/bundlejs/size/@arcwrightstudio/svifa?label=size&labelColor=0F121C&color=7435D9"></a> <a href="https://github.com/arcwrightstudio/svifa/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/arcwrightstudio/svifa/ci.yml?branch=main&label=CI&labelColor=0F121C"></a> <a href="./LICENSE"><img alt="license" src="https://img.shields.io/npm/l/@arcwrightstudio/svifa?labelColor=0F121C&color=7435D9"></a> <a href="https://www.bestpractices.dev/projects/15754"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/15754/badge"></a> <a href="https://www.bestpractices.dev/projects/15754"><img alt="OpenSSF Baseline" src="https://www.bestpractices.dev/projects/15754/baseline"></a></p>
 
 <p align="center"><a href="#why-svifa">Why Svifa</a> · <a href="#how-it-compares">How it compares</a> · <a href="#try-it">Try it</a> · <a href="#install">Install</a> · <a href="#use">Use</a> · <a href="#options">Options</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#roadmap">Roadmap</a></p>
 
@@ -200,6 +200,8 @@ The scroll bar is the browser's own, styled with CSS (`scrollbar-width`, `scroll
 </details>
 
 ## Try it
+
+The [demo page](https://arcwrightstudio.github.io/svifa/) runs Svifa, with controls to tune its feel while you scroll it.
 
 Each example opens on StackBlitz, ready to run and change:
 
