@@ -51,8 +51,8 @@ jobs:
     needs: [analyze]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     permissions:
-      contents: read
-      issues: write
-    uses: ./.github/workflows/report.yml
+      contents: read # for the report to check out its script
+      issues: write # for the report to open, add to and close the issue
+    uses: $/.github/workflows/report.yml
     with:
       results: ${{ toJSON(needs) }}

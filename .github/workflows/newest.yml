@@ -35,7 +35,8 @@ jobs:
       - run: npm ci
       - run: npm run setup:solid2
       # installed for this run alone, without their install scripts, over the versions the lockfile pins
-      - run: >-
+      # outside the lockfile on purpose: what is tested here is what the lockfile does not pin yet
+      - run: >- # zizmor: ignore[adhoc-packages]
           npm install --no-save --ignore-scripts @playwright/test@latest react@latest react-dom@latest vue@latest svelte@latest
           solid-js@1 @angular/common@latest @angular/compiler@latest @angular/core@latest @angular/platform-browser@latest
       - run: npx playwright install --with-deps chromium firefox webkit
@@ -46,8 +47,8 @@ jobs:
     needs: [newest]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     permissions:
-      contents: read
-      issues: write
-    uses: ./.github/workflows/report.yml
+      contents: read # for the report to check out its script
+      issues: write # for the report to open, add to and close the issue
+    uses: $/.github/workflows/report.yml
     with:
       results: ${{ toJSON(needs) }}
