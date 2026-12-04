@@ -48,3 +48,14 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # on main, a run that fails opens an issue and the next that passes closes it
+  report:
+    needs: [build, deploy]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report.yml
+    with:
+      results: ${{ toJSON(needs) }}

@@ -1,0 +1,35 @@
+name: Report
+
+# called by a workflow after its jobs on main: a failure opens an issue (or adds to the open one), a pass closes it
+on:
+  workflow_call:
+    inputs:
+      results:
+        description: the calling workflow's jobs, as toJSON(needs) writes them
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  report:
+    name: report
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out the script
+      issues: write # to open, add to and close the issue
+    steps:
+      # the name for the branch checkout starts its repository with (unset, git prints a hint about its default)
+      - run: git config --global init.defaultBranch main
+      # each action is pinned to the commit of its release, which Dependabot keeps current
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node scripts/report.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ github.workflow }}
+          RESULTS: ${{ inputs.results }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}

@@ -1,0 +1,53 @@
+name: Newest
+
+# the suite against the newest releases of the browsers and the frameworks, before Dependabot proposes them: once a week, by hand,
+# and on a change to this file
+on:
+  schedule:
+    - cron: '47 4 * * 3'
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/newest.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newest-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  newest:
+    name: newest browsers and frameworks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      # the name for the branch checkout starts its repository with (unset, git prints a hint about its default)
+      - run: git config --global init.defaultBranch main
+      # each action is pinned to the commit of its release, which Dependabot keeps current
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run setup:solid2
+      # installed for this run alone, without their install scripts, over the versions the lockfile pins
+      - run: >-
+          npm install --no-save --ignore-scripts @playwright/test@latest react@latest react-dom@latest vue@latest svelte@latest
+          solid-js@1 @angular/common@latest @angular/compiler@latest @angular/core@latest @angular/platform-browser@latest
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run build
+      - run: npm test
+
+  report:
+    needs: [newest]
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report.yml
+    with:
+      results: ${{ toJSON(needs) }}

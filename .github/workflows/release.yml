@@ -48,3 +48,14 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       # npm runs every check before it stages (prepublishOnly): types, the build, the tests and the package checks
       - run: npm stage publish --provenance
+
+  # on main, a run that fails opens an issue and the next that passes closes it
+  report:
+    needs: [publish]
+    if: ${{ always() && github.event_name == 'release' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report.yml
+    with:
+      results: ${{ toJSON(needs) }}
