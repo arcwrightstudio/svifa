@@ -1,10 +1,6 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 Arcwright Studio -->
 
-<script setup lang="ts">
-import { SmoothScroll } from '@arcwrightstudio/svifa/vue'
-</script>
-
 <template>
   <!-- the page glides, and so do same-page links, stopping below the sticky header -->
   <SmoothScroll :anchors="{ offset: -56 }">

@@ -28,6 +28,7 @@ const dts = { generator: 'oxc' } as const
 const FRAMEWORKS: Record<string, RegExp> = {
   react: /^react(\/|$)/,
   vue: /^vue(\/|$)/,
+  nuxt: /^@nuxt\//,
   svelte: /^svelte(\/|$)/,
   solid: /^solid-js(\/|$)/,
   solid2: /^solid-js(\/|$)/,
@@ -59,6 +60,8 @@ export default defineConfig([
     deps: { neverBundle: [framework, '@arcwrightstudio/svifa'] },
     outputOptions: (options, format) => ({
       ...options,
+      // an entry with a default export alone (the Nuxt module) keeps it under that name in CommonJS, as its types say
+      ...(format === 'cjs' && name === 'nuxt' ? { exports: 'named' as const } : {}),
       paths: { '@arcwrightstudio/svifa': format === 'cjs' ? './svifa.cjs' : './svifa.js' },
     }),
     banner: name === 'react' ? { js: "'use client'" } : undefined,

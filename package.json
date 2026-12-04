@@ -77,6 +77,16 @@
         "default": "./dist/vue.cjs"
       }
     },
+    "./nuxt": {
+      "import": {
+        "types": "./dist/nuxt.d.ts",
+        "default": "./dist/nuxt.js"
+      },
+      "require": {
+        "types": "./dist/nuxt.d.cts",
+        "default": "./dist/nuxt.cjs"
+      }
+    },
     "./svelte": {
       "import": {
         "types": "./dist/svelte.d.ts",
@@ -125,6 +135,7 @@
     "dist",
     "react",
     "vue",
+    "nuxt",
     "svelte",
     "solid",
     "solid2",
@@ -138,6 +149,7 @@
   },
   "peerDependencies": {
     "@angular/core": ">=19",
+    "@nuxt/kit": ">=3",
     "react": ">=18",
     "solid-js": ">=1.6",
     "svelte": ">=4",
@@ -145,6 +157,9 @@
   },
   "peerDependenciesMeta": {
     "@angular/core": {
+      "optional": true
+    },
+    "@nuxt/kit": {
       "optional": true
     },
     "react": {
@@ -185,6 +200,8 @@
     "@angular/core": "22.3.2",
     "@angular/platform-browser": "22.3.2",
     "@arethetypeswrong/cli": "0.18.5",
+    "@nuxt/kit": "4.7.0",
+    "@nuxt/schema": "4.7.0",
     "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",

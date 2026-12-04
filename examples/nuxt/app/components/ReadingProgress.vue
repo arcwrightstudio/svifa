@@ -3,7 +3,6 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useSvifa } from '@arcwrightstudio/svifa/vue'
 
 const progress = ref(0)
 useSvifa((svifa) => (progress.value = svifa.progress))

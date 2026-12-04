@@ -17,6 +17,7 @@ Svifa follows [semantic versioning](https://semver.org).
 - `stopOnNavigate`: stop the glide under way when a link to another page of the site is followed.
 - `flickSpeed` and `flickLerp`: how far a flick glides on, and how quickly it comes to rest.
 - `eventsTarget`: an element, or `window`, outside the scroller whose wheel turns and finger move it too.
+- Nuxt: a module, `@arcwrightstudio/svifa/nuxt`, that adds `SmoothScroll`, `useSvifa` and the stylesheet.
 
 ### Fixed
 

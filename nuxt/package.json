@@ -1,0 +1,5 @@
+{
+  "main": "../dist/nuxt.cjs",
+  "module": "../dist/nuxt.js",
+  "types": "../dist/nuxt.d.ts"
+}
