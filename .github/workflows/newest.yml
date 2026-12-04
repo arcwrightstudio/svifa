@@ -34,13 +34,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run setup:solid2
+      # built while the packages are still the lockfile's: the build lists them in its bill of materials, which npm refuses for others
+      - run: npm run build
       # installed for this run alone, without their install scripts, over the versions the lockfile pins
       # outside the lockfile on purpose: what is tested here is what the lockfile does not pin yet
       - run: >- # zizmor: ignore[adhoc-packages]
           npm install --no-save --ignore-scripts @playwright/test@latest react@latest react-dom@latest vue@latest svelte@latest
           solid-js@1 @angular/common@latest @angular/compiler@latest @angular/core@latest @angular/platform-browser@latest
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run build
       - run: npm test
 
   report:
