@@ -15,6 +15,8 @@ This file is the complete reference for writing code that uses Svifa. The README
 npm install @arcwrightstudio/svifa (or pnpm add, yarn add, bun add, deno add npm:@arcwrightstudio/svifa)
 
 Script tag: https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js sets window.Svifa.
+The code ships as ES2020. For webpack 4 or a browser older than that, import @arcwrightstudio/svifa/legacy (also /legacy/react,
+/legacy/vue, /legacy/svelte, /legacy/solid) or load dist/legacy/svifa.global.min.js: the same code in ES2019.
 
 ## Rules that matter
 
@@ -27,7 +29,7 @@ Script tag: https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa
 - Reduced motion is followed by default: the wheel stays the browser's and scrollTo moves at once.
 - A scroller with scroll-snap-type is left to the browser (the wheel scrolls natively; scrollTo moves at once) unless the snap
   option is on: then Svifa glides to its snap points and rests exactly where the browser would (see Options).
-- Works under a strict Content Security Policy, Trusted Types included: no inline script or style, no eval, nothing fetched.
+- Works under a strict Content Security Policy, Trusted Types included: no inline script or style, no eval, no data fetched (the ES module loads one file of its own).
 
 ## Plain JavaScript
 
@@ -203,7 +205,8 @@ On by default with no CSS. Svifa sets will-change: translate on the scroller's t
 for as long as it runs, splits around a block holding a fixed element or a z-index that reaches past it (a menu), and draws on
 whole pixels, with one console warning, where a fixed or sticky element with no z-index is followed by content (fix: give it a
 z-index). Each layer is a stacking context; in Chrome and Edge on Windows its text uses greyscale antialiasing. Not in Firefox, on
-touch-only devices, while reduced motion is on, or where the browser lacks the translate property. To name the blocks instead:
+touch-only devices, while reduced motion is on, or where the browser lacks the translate property. In the ES module it is a
+second file loaded by the first new Svifa(): glides are on whole pixels until it arrives (html gets the class svifa-subpixel then). To name the blocks instead:
 
 ```js
 new Svifa({ subpixel: 'main > section, footer' })

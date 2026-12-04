@@ -28,7 +28,8 @@ Describe what an attacker could do and how to reproduce it.
 
 Svifa runs inside the page, with the page's own privileges. Its security requirements are:
 
-- It never sends or fetches anything, and never stores anything: no network requests, cookies or storage.
+- It never sends or stores anything: no requests for data, no cookies, no storage. The one thing it loads is, in the ES module
+  build, its own second file (drawing between pixels), by `import()` from beside itself.
 - It never writes HTML or runs code it is given as text. What it changes is limited to: the scroll position; its own classes on
   the scroller; while it draws between pixels, the `will-change` and `translate` of the elements listed in `subpixel` and the
   scroller's `overflow-anchor`; while it is stopped, the scroller's `scrollbar-gutter`; in browsers without instant scrolling, the scroller's

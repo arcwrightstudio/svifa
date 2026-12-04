@@ -4,6 +4,16 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ## 1.3.0
 
+### Changed
+
+- Imported through a bundler, drawing between pixels is a second file, loaded by the first Svifa that draws, so a page's first load
+  is about 5 kB smaller. Until it arrives, glides are on whole pixels. The script build, CommonJS and `legacy` stay one file.
+- Private members of the classes are shortened in what is built.
+- The package ships as ES2020, which makes it about half a kilobyte smaller. For a build tool that stops at ES2019 (webpack 4),
+  or a browser older than Chrome and Edge 80, Firefox 74 or Safari 13.1, the same code is under `legacy`:
+  `@arcwrightstudio/svifa/legacy`, `/legacy/react`, `/legacy/vue`, `/legacy/svelte`, `/legacy/solid` and
+  `dist/legacy/svifa.global.min.js`.
+
 ### Added
 
 - `lock()`, `unlock()` and `isLocked`: hold the wheel alone, while a glide under way, `scrollTo` and the browser's own scrolling

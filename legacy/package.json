@@ -1,0 +1,6 @@
+{
+  "main": "../dist/legacy/svifa.cjs",
+  "module": "../dist/legacy/svifa.js",
+  "types": "../dist/svifa.d.ts",
+  "sideEffects": false
+}

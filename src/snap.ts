@@ -3,6 +3,7 @@
 
 import { boxOf, childrenOf, rectsOf, shadowed } from './dom'
 import type { Scroller } from './scroller'
+import type { Track } from './track'
 import { SCROLLS, lengthOf } from './target'
 
 /**
@@ -199,4 +200,77 @@ function sides(horizontal: boolean, reversed: boolean) {
 function alignOf(value: string, horizontal: boolean) {
   const [block, inline = block] = (value || 'none').split(' ')
   return horizontal ? inline : block
+}
+
+// A turn of the wheel that comes this long after the one before it (in milliseconds) begins a new movement of the wheel: a trackpad
+// sends its turns a frame apart all through a swipe, a mouse wheel spun on sends its notches closer than this.
+const RUN_GAP = 120
+
+/** What a snapping turn asks of the scroller: how far an element is drawn from its place, and where the browser rests a place. */
+export interface Snapper {
+  offset(element: Element, area: Scroller): number
+  rest(track: Track, place: number): number
+}
+
+// The nearest place beyond `from` toward `way` where the browser would rest the scroller, or null when it would rest it at none.
+const restAhead = (track: Track, from: number, way: 1 | -1, snapper: Snapper) => {
+  for (const place of placesAhead(track.spots, from, way).slice(0, 8)) {
+    const rest = snapper.rest(track, place)
+    if ((rest - from) * way >= 0.5) return rest
+  }
+  return null
+}
+
+/**
+ * A turn of the wheel on an axis Svifa snaps. The scroller goes where the wheel would take it without snapping (`free`), and rests
+ * where the browser would rest it there. With mandatory snapping, that is the snap place nearest `free`; and when a movement of the
+ * wheel begins (from rest, or after a pause) without getting the scroller past the place it is at or heading to, the next place on,
+ * so one notch or one trackpad swipe moves one place. With proximity snapping, it is `free` itself unless a place is within reach of
+ * it; then it is a place too (the browser would put it on the nearest one once snapping is back on), the one nearest `free` ahead of
+ * where the movement began, so a small turn moves on rather than back. It never goes back against the wheel, nor past a place with
+ * scroll-snap-stop: always. `jumped`: the glide under way came from scrollTo. Returns the place, and whether the scroller is at its
+ * end this way (resting, with nowhere further to go).
+ */
+export const snapTurn = (
+  track: Track,
+  by: number,
+  limit: number,
+  strict: boolean,
+  time: number,
+  jumped: boolean,
+  snapper: Snapper
+): { goal: number; end: boolean } => {
+  const fresh = !track.motion || jumped || time - track.turned > RUN_GAP
+  const anchor = jumped ? track.value : track.goal
+  track.turned = time
+  if (fresh) {
+    track.spots = spotsOf(track.area, (element) => snapper.offset(element, track.area))
+    track.rests.clear()
+    track.free = track.start = anchor
+  }
+  if (by === 0) return { goal: anchor, end: false }
+  const spots = track.spots
+  const way = by > 0 ? 1 : -1
+  const free = (track.free = Math.min(Math.max(track.free + by, 0), limit))
+  let goal = free
+  if (strict) {
+    goal = nearest(spots, free) ?? free
+    const next = fresh && (goal - anchor) * way < 0.5 ? ahead(spots, anchor, anchor, way) : null
+    if (next !== null) goal = track.free = next
+  } else {
+    const near = nearest(spots, free)
+    if (near !== null && inReach(near, free, track.area.viewport)) goal = ahead(spots, track.start, free, way) ?? near
+  }
+  // a scroll-snap-stop place holds the whole movement of the wheel, not only its latest turn
+  goal = stopOn(spots, track.start, goal)
+  // The browser has the last word, so that once snapping is back on it leaves the scroller where it rests (browsers differ, most of
+  // all over areas longer than the visible area). A place it would not rest beyond `anchor` gives way to the next it would.
+  if ((goal - anchor) * way >= 0.5) {
+    const rest = snapper.rest(track, goal)
+    goal = (rest - anchor) * way >= 0.5 ? rest : (restAhead(track, anchor, way, snapper) ?? anchor)
+  }
+  if ((goal - anchor) * way < 0) goal = anchor
+  const resting = same(goal, anchor) && same(track.value, anchor)
+  const further = strict ? ahead(spots, anchor, anchor, way) !== null : way > 0 ? track.value < limit - 0.5 : track.value > 0.5
+  return { goal, end: resting && !further }
 }

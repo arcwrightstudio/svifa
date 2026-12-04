@@ -3,9 +3,11 @@
 
 // A turn of the wheel or a move on a trackpad, in pixels, and whether an element inside the scroller should take it instead.
 
-import { shadowed } from './dom'
+import { complain, EDITABLE, SCROLLING, shadowed } from './dom'
+import { finiteOr } from './options'
 import { reversedAlong } from './scroller'
-import type { TunableOptions } from './types'
+import type { Track } from './track'
+import type { Movement, TunableOptions } from './types'
 
 // One notch of a mouse wheel scrolls three lines. Chrome and Safari report a notch as 100 pixels, Firefox as 3 lines; a line of 100/3
 // pixels makes a notch the same distance in every browser.
@@ -24,11 +26,6 @@ export function wheelDelta(event: WheelEvent, page: { width: number; height: num
   }
   return { x, y }
 }
-
-const SCROLLS = new Set(['auto', 'scroll', 'overlay'])
-
-// Form controls and editable text scroll the browser's own way.
-const EDITABLE = new Set(['TEXTAREA', 'SELECT', 'INPUT'])
 
 /** How the wheel is shared with scrolling boxes inside a scroller (the `nested` option). */
 export type Nested = boolean | 'native' | ((box: Element) => boolean | 'native' | TunableOptions)
@@ -64,7 +61,7 @@ export function takenInside(
     const style = getComputedStyle(node)
     // a form control scrolls itself whatever its overflow reads (Firefox reports a textarea's as visible)
     const control = EDITABLE.has(node.tagName)
-    if (!control && !SCROLLS.has(horizontal ? style.overflowX : style.overflowY)) continue
+    if (!control && !SCROLLING.has(horizontal ? style.overflowX : style.overflowY)) continue
     const read = horizontal ? node.scrollLeft : node.scrollTop
     const at = reversedAlong(style, horizontal) ? room + read : read
     if (!(delta > 0 ? at < room - 0.5 : at > 0.5)) {
@@ -80,4 +77,52 @@ export function takenInside(
     return { box: node, feel: typeof decided === 'object' && decided !== null ? decided : null }
   }
   return null
+}
+
+/** How far one wheel event moves the scroller along an axis, and whether that movement is sideways. */
+export type Turn = { turn: number; sideways: boolean }
+
+// A scroller that moves one way: the wheel's larger movement, or nothing when a vertical scroller is moved only sideways (a
+// trackpad's swipe back, a carousel), which is left to the browser. A horizontal scroller also takes the wheel's up and down.
+const turnOne = (horizontal: boolean, { x, y }: { x: number; y: number }): Turn[] | null => {
+  const sideways = Math.abs(x) > Math.abs(y)
+  if (sideways && !horizontal) return null
+  const turn = sideways ? x : y
+  return turn === 0 ? null : [{ turn, sideways }]
+}
+
+// A scroller that moves both ways: each axis takes its own part, and a mouse wheel turned with Shift moves it sideways, as the
+// browser's own scrolling does.
+const turnsBoth = (tracks: Track[], shift: boolean, { x, y }: { x: number; y: number }): Turn[] | null => {
+  if (shift && x === 0) [x, y] = [y, 0]
+  if (x === 0 && y === 0) return null
+  return tracks.map(({ area }) => ({ turn: area.horizontal ? x : y, sideways: area.horizontal }))
+}
+
+/** The turn of each axis for a movement of the wheel, or null when there is none for this scroller. */
+export const turnsOf = (tracks: Track[], event: WheelEvent, delta: { x: number; y: number }): Turn[] | null =>
+  tracks.length > 1 ? turnsBoth(tracks, event.shiftKey, delta) : turnOne(tracks[0].area.horizontal, delta)
+
+/** What the input option says of a movement. One that throws is reported, and the movement taken as it came. */
+export const admits = (input: ((movement: Movement) => unknown) | undefined, movement: Movement): boolean => {
+  const came = { x: movement.x, y: movement.y }
+  try {
+    if (input?.(movement) === false) return false
+    movement.x = finiteOr(movement.x, came.x)
+    movement.y = finiteOr(movement.y, came.y)
+  } catch (error) {
+    Object.assign(movement, came)
+    complain(error)
+  }
+  return true
+}
+
+// The keys that scroll a page or a box when nothing editable has the focus.
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' ']
+
+/** Whether a key press is one the browser scrolls for. */
+export const scrollsByKey = (event: KeyboardEvent): boolean => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || !SCROLL_KEYS.includes(event.key)) return false
+  const target = event.target
+  return !(target instanceof HTMLElement && !shadowed(target) && (target.isContentEditable || EDITABLE.has(target.tagName)))
 }

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
+import { SCROLLING } from './dom'
 import type { Axis } from './types'
 
 // Whether this browser takes behavior: 'instant' (it moves the scroller at once whatever the page's scroll-behavior says). Asked once.
 let instantKnown: boolean | undefined
-
-const SCROLLS = ['auto', 'scroll', 'overlay']
 
 /**
  * The finest grid a browser keeps a scroll position on, in places per CSS pixel: device pixels. Zoomed out, a device pixel spans
@@ -32,18 +31,18 @@ export class Scroller {
    * down to minus the limit.
    */
   readonly reversed: boolean
-  private max = 0
+  private _max = 0
   // the browser keeps the scroller on whole CSS pixels rather than device pixels, or has kept a place between two whole CSS
   // pixels as written so keeps device pixels (each learned from where it puts it)
-  private coarse = false
-  private fine = false
+  private _coarse = false
+  private _fine = false
   // the page's own inline scroll-behavior, put back on destroy when an old browser needed it overridden
-  private restoreBehavior: string | null = null
+  private _restoreBehavior: string | null = null
   // the scroller's own inline scrollbar-gutter while Svifa holds a scrollbar's room (see holdGutter)
-  private gutter: string | null = null
+  private _gutter: string | null = null
   // while Svifa holds snapping off for a glide: the scroller's own inline scroll-snap-type, and the snapping it held off
-  private ownSnap: string | null = null
-  private heldSnap = ''
+  private _ownSnap: string | null = null
+  private _heldSnap = ''
   /** The last move was held short of the place written: the scroller cannot go that far (its end is nearer than measured). */
   short = false
 
@@ -76,15 +75,15 @@ export class Scroller {
 
   /** The furthest it can scroll, as last measured. */
   get limit(): number {
-    return this.max
+    return this._max
   }
 
   /** Measures again how far it can scroll. Cheap unless the page's layout has just changed. */
   measure(): number {
     const root = this.root
     const size = this.horizontal ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight
-    this.max = Math.max(0, size)
-    return this.max
+    this._max = Math.max(0, size)
+    return this._max
   }
 
   /**
@@ -92,9 +91,9 @@ export class Scroller {
    * browser that keeps those.
    */
   restingPlace(position: number): number {
-    const per = this.coarse ? 1 : placesPerPixel()
+    const per = this._coarse ? 1 : placesPerPixel()
     const place = Math.round(position * per) / per
-    return place > this.max ? Math.floor(this.max * per) / per : place
+    return place > this._max ? Math.floor(this._max * per) / per : place
   }
 
   /**
@@ -104,8 +103,8 @@ export class Scroller {
    * reaches at rest.
    */
   placeBefore(position: number, drawn: number = position): number {
-    const per = this.coarse ? 1 : placesPerPixel()
-    let place = Math.min(Math.floor(position * per + 1e-6) / per, Math.floor(this.max * per) / per)
+    const per = this._coarse ? 1 : placesPerPixel()
+    let place = Math.min(Math.floor(position * per + 1e-6) / per, Math.floor(this._max * per) / per)
     // zoomed to a part of a pixel a whole CSS pixel is drawn up to half a device pixel either way; a few steps back are enough down to
     // a quarter of a device pixel per CSS pixel
     for (let step = 0; step < 4 && place > 0 && this.drawnAt(place) > drawn + 1e-6; step++) place -= 1 / per
@@ -119,7 +118,7 @@ export class Scroller {
    */
   samePlace(a: number, b: number): boolean {
     if (this.restingPlace(a) !== this.restingPlace(b)) return false
-    return this.coarse || this.fine || Number.isInteger(placesPerPixel()) || Math.round(a) === Math.round(b)
+    return this._coarse || this._fine || Number.isInteger(placesPerPixel()) || Math.round(a) === Math.round(b)
   }
 
   /**
@@ -141,22 +140,22 @@ export class Scroller {
   moveTo(position: number, before = false, drawn: number = position): boolean {
     const placeOf = (at: number) => (before ? this.placeBefore(at, drawn) : this.restingPlace(at))
     let place = placeOf(Math.max(position, 0))
-    this.write(place)
+    this._write(place)
     // A browser on the device grid keeps the place as written (read back as a float32 in some, so its rounding is allowed for). One
     // that moves it by less than a pixel keeps whole CSS pixels; a pixel or more is the browser holding the scroller at an end that
     // has moved. A place moved past is always the grid, since an end only ever holds the scroller short; held short within a pixel
     // of either end, the grid and the end look alike, and one pixel further tells them apart (goesOn).
     let learned = false
-    if (!this.coarse) {
+    if (!this._coarse) {
       const actual = this.position
       const off = Math.abs(actual - place)
       const grid = off > slop(place) && off < 1
-      if (grid && (actual > place || (actual > 0 && actual < this.max - 1) || this.goesOn(actual, place))) {
-        this.coarse = learned = true
+      if (grid && (actual > place || (actual > 0 && actual < this._max - 1) || this._goesOn(actual, place))) {
+        this._coarse = learned = true
         // this once, written again on the grid just learned, so the move still lands on its place
         place = placeOf(Math.max(position, 0))
-        this.write(place)
-      } else if (off <= slop(place) && Math.abs(place - Math.round(place)) > slop(place)) this.fine = true
+        this._write(place)
+      } else if (off <= slop(place) && Math.abs(place - Math.round(place)) > slop(place)) this._fine = true
     }
     this.short = this.position < place - slop(place)
     return learned
@@ -164,24 +163,24 @@ export class Scroller {
 
   // Within a pixel of either end, a place cut down to the whole CSS pixel below it looks just like the scroller held at an end. It
   // goes one pixel further only if there is room to; if it does not, it is put back where it was.
-  private goesOn(actual: number, place: number): boolean {
+  private _goesOn(actual: number, place: number): boolean {
     if (actual !== Math.floor(place) || actual + 1 > this.measure()) return false
-    this.write(actual + 1)
+    this._write(actual + 1)
     if (this.position >= actual + 1 - slop(actual + 1)) return true
-    this.write(place)
+    this._write(place)
     return false
   }
 
   /** Puts the scroller at `place` at once, as written: no grid, no learning (see moveTo for a glide's moves). */
   put(place: number): void {
-    this.write(place)
+    this._write(place)
   }
 
   /** Runs `read` with the page's own snapping in place, also while Svifa holds it off for a glide, and returns what it returns. */
   withSnap<T>(read: () => T): T {
-    if (this.ownSnap === null) return read()
+    if (this._ownSnap === null) return read()
     const style = this.root.style
-    style.scrollSnapType = this.ownSnap
+    style.scrollSnapType = this._ownSnap
     try {
       return read()
     } finally {
@@ -189,7 +188,7 @@ export class Scroller {
     }
   }
 
-  private write(place: number) {
+  private _write(place: number) {
     const target = this.isPage ? window : this.root
     const to = this.reversed ? -place : place
     const at = this.horizontal ? { left: to } : { top: to }
@@ -204,8 +203,8 @@ export class Scroller {
       }
     }
     // one already 'auto' is left as it is: on a scroller moved both ways, the other axis may have set it and holds what was there
-    if (this.restoreBehavior === null && this.root.style.scrollBehavior !== 'auto') {
-      this.restoreBehavior = this.root.style.scrollBehavior
+    if (this._restoreBehavior === null && this.root.style.scrollBehavior !== 'auto') {
+      this._restoreBehavior = this.root.style.scrollBehavior
       this.root.style.scrollBehavior = 'auto'
     }
     target.scrollTo(at)
@@ -232,7 +231,7 @@ export class Scroller {
 
   /** The scroller's `scroll-snap-type`: the one in its styles, also while Svifa holds it off for a glide. */
   get snapType(): string {
-    return this.ownSnap === null ? getComputedStyle(this.root).scrollSnapType : this.heldSnap
+    return this._ownSnap === null ? getComputedStyle(this.root).scrollSnapType : this._heldSnap
   }
 
   /**
@@ -241,13 +240,13 @@ export class Scroller {
    */
   holdSnap(hold: boolean): void {
     const style = this.root.style
-    if (hold && this.ownSnap === null) {
-      this.heldSnap = getComputedStyle(this.root).scrollSnapType
-      this.ownSnap = style.scrollSnapType
+    if (hold && this._ownSnap === null) {
+      this._heldSnap = getComputedStyle(this.root).scrollSnapType
+      this._ownSnap = style.scrollSnapType
       style.scrollSnapType = 'none'
-    } else if (!hold && this.ownSnap !== null) {
-      style.scrollSnapType = this.ownSnap
-      this.ownSnap = null
+    } else if (!hold && this._ownSnap !== null) {
+      style.scrollSnapType = this._ownSnap
+      this._ownSnap = null
     }
   }
 
@@ -270,21 +269,21 @@ export class Scroller {
    */
   holdGutter(hold: boolean): void {
     const style = this.root.style
-    if (hold && this.gutter === null) {
+    if (hold && this._gutter === null) {
       const room = this.isPage
         ? window.innerWidth - document.documentElement.clientWidth
         : this.root.offsetWidth - this.root.clientWidth - borders(this.root)
       if (room <= 0) return
-      this.gutter = style.scrollbarGutter
+      this._gutter = style.scrollbarGutter
       style.scrollbarGutter = 'stable'
-    } else if (!hold && this.gutter !== null) {
-      style.scrollbarGutter = this.gutter
-      this.gutter = null
+    } else if (!hold && this._gutter !== null) {
+      style.scrollbarGutter = this._gutter
+      this._gutter = null
     }
   }
 
   destroy(): void {
-    if (this.restoreBehavior !== null) this.root.style.scrollBehavior = this.restoreBehavior
+    if (this._restoreBehavior !== null) this.root.style.scrollBehavior = this._restoreBehavior
     this.holdGutter(false)
     this.holdSnap(false)
   }
@@ -312,8 +311,7 @@ function bodyScrolls(horizontal: boolean) {
   const property = horizontal ? 'overflowX' : 'overflowY'
   if (document.scrollingElement === document.body) return false
   return (
-    getComputedStyle(document.documentElement)[property] !== 'visible' &&
-    SCROLLS.includes(getComputedStyle(document.body)[property])
+    getComputedStyle(document.documentElement)[property] !== 'visible' && SCROLLING.has(getComputedStyle(document.body)[property])
   )
 }
 

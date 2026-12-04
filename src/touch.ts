@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Arcwright Studio
 
 // A finger on the screen, for the `touch` option: how far it moved since the last event, and how fast it was going when it lifted.
+import type { Track } from './track'
 
 /** A glide after a flick closes this share of what is left every sixtieth of a second, so it goes a third of a second's worth on. */
 export const FLICK_LERP = 0.05
@@ -36,36 +37,36 @@ const SLOWEST = 100
 export class Finger {
   /** Whether Svifa moves the scroller for this gesture (true) or the browser does (false); null until it has moved. */
   ours: boolean | null = null
-  private x: number
-  private y: number
-  private last: number
-  private moves: { at: number; took: number; x: number; y: number }[] = []
+  private _x: number
+  private _y: number
+  private _last: number
+  private _moves: { at: number; took: number; x: number; y: number }[] = []
 
   constructor(point: { clientX: number; clientY: number }, time: number) {
-    this.x = point.clientX
-    this.y = point.clientY
-    this.last = time
+    this._x = point.clientX
+    this._y = point.clientY
+    this._last = time
   }
 
   /** How far the content is to move for the finger now at `point`: against the finger, in pixels. */
   moved(point: { clientX: number; clientY: number }): { x: number; y: number } {
-    const by = { x: this.x - point.clientX, y: this.y - point.clientY }
-    this.x = point.clientX
-    this.y = point.clientY
+    const by = { x: this._x - point.clientX, y: this._y - point.clientY }
+    this._x = point.clientX
+    this._y = point.clientY
     return by
   }
 
   /** Remembers a movement made at `time`, for the velocity at the end. */
   note(by: { x: number; y: number }, time: number): void {
-    const since = time - this.last
-    this.moves.push({ at: time, took: since > RECENT ? EVENT : Math.max(1, since), x: by.x, y: by.y })
-    if (this.moves.length > 8) this.moves.shift()
-    this.last = time
+    const since = time - this._last
+    this._moves.push({ at: time, took: since > RECENT ? EVENT : Math.max(1, since), x: by.x, y: by.y })
+    if (this._moves.length > 8) this._moves.shift()
+    this._last = time
   }
 
   /** How fast the content was moving on each axis, in pixels a second, as the finger lifted at `time`: 0 below a flick's pace. */
   velocity(time: number): { x: number; y: number } {
-    const recent = this.moves.filter((move) => time - move.at <= RECENT)
+    const recent = this._moves.filter((move) => time - move.at <= RECENT)
     const took = recent.reduce((sum, move) => sum + move.took, 0)
     const along = (axis: 'x' | 'y') => {
       const speed = took > 0 ? (recent.reduce((sum, move) => sum + move[axis], 0) / took) * 1000 : 0
@@ -73,4 +74,17 @@ export class Finger {
     }
     return { x: along('x'), y: along('y') }
   }
+}
+
+/** How far a movement of a finger takes an axis: toward the end of a scroller laid out in reverse is the other way on the screen. */
+export const along = (track: Track, movement: { x: number; y: number }): number => {
+  if (track.area.frozen) return 0
+  const by = track.area.horizontal ? movement.x : movement.y
+  return track.area.reversed ? -by : by
+}
+
+/** `goal` kept to what the axis can reach, which on one that goes round is anywhere. */
+export const reach = (track: Track, goal: number): number => {
+  const limit = track.area.measure()
+  return track.loops && limit > 0 ? goal : Math.min(Math.max(goal, 0), limit)
 }

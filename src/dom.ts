@@ -78,3 +78,15 @@ export function shadowed(element: Element): boolean {
     return value instanceof Node || (typeof RadioNodeList === 'function' && value instanceof RadioNodeList)
   })
 }
+
+/** The overflow values of an element that scrolls. */
+export const SCROLLING: ReadonlySet<string> = new Set(['auto', 'scroll', 'overlay'])
+
+/** The form controls that scroll, and take the keys, the browser's own way. */
+export const EDITABLE: ReadonlySet<string> = new Set(['TEXTAREA', 'SELECT', 'INPUT'])
+
+/** An error from a function the page handed over, reported as an uncaught one of its own, so what Svifa was doing carries on. */
+export const complain = (error: unknown): void =>
+  void setTimeout(() => {
+    throw error
+  })

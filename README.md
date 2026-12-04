@@ -41,7 +41,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   else that reads the scroll position work as they do without it.
 - **Out of the way.** The keyboard, the scroll bar, touch (unless you turn on [`touch`](#touch)) and find in page stay the browser's own, and any of them takes over from
   a scroll at once, as does any scroll Svifa did not make. A reader who asks for reduced motion gets the browser's own scrolling.
-- **Small and anywhere.** Plain JavaScript with no dependencies, about 18 kB minified and gzipped, and safe to import during server
+- **Small and anywhere.** Plain JavaScript with no dependencies, about 17 kB minified and gzipped, and safe to import during server
   rendering. Components for React, Vue, Svelte, Solid, Angular and Astro, so for Next.js, Nuxt and SvelteKit too. ES module,
   CommonJS and a `<script>` build, with TypeScript types.
 - **Ready for AI coding tools.** Every option is documented in the types, and [`llms.txt`](./llms.txt) holds the whole API in one
@@ -83,7 +83,7 @@ documentation shows.
 | Space and Page Down                                                                                                                                                          | The browser's own                               | The browser's own                                                                                                    | The browser's own                        | The browser's own                                      | Its own (Space moves 200 px)                                                      |
 | Markup it needs                                                                                                                                                              | None                                            | None                                                                                                                 | None                                     | Two wrapper elements around the page                   | A container of fixed height                                                       |
 | Components                                                                                                                                                                   | React, Vue, Nuxt, Svelte, Solid, Angular, Astro | React, Vue, Nuxt                                                                                                     | None                                     | None                                                   | None                                                                              |
-| Size on a page, minified and gzipped                                                                                                                                         | 18.7 kB                                         | 6.5 kB                                                                                                               | 10.2 kB                                  | 50.1 kB                                                | 25.1 kB                                                                           |
+| Size on a page, minified and gzipped                                                                                                                                         | 17.6 kB                                         | 6.5 kB                                                                                                               | 10.2 kB                                  | 50.1 kB                                                | 25.1 kB                                                                           |
 | Runtime dependencies                                                                                                                                                         | None                                            | None                                                                                                                 | Lenis 1.3.27                             | None                                                   | core-js, tslib                                                                    |
 | License                                                                                                                                                                      | MIT                                             | MIT                                                                                                                  | MIT                                      | GSAP's own no-charge license                           | MIT                                                                               |
 | Latest release, on 5 December 2026                                                                                                                                           | This one                                        | 1 December 2026                                                                                                      | 2 December 2026                          | 4 November 2026                                        | 5 June 2023                                                                       |
@@ -254,7 +254,7 @@ Each installs and imports it as published, Yarn's Plug'n'Play mode included.
 Or load the script build, which sets `window.Svifa`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-sYS4UlnIaZX4336HxOoXr5mfkZDowrhszf/AW2T3He4zimaJxNbj/NRAyD3h4qZ+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-n+6vbegKZZzi59HuT3QbvjL5SPSH1QegwcuPqRDnafvdv3zWqP6zbc+FYzEPjj21" crossorigin="anonymous"></script>
 ```
 
 Pin the exact version in the address, as here: the `integrity` hash then makes the browser refuse any file that differs from the
@@ -558,7 +558,7 @@ each page as it comes in. A script reaches the page's Svifa through the hidden e
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-sYS4UlnIaZX4336HxOoXr5mfkZDowrhszf/AW2T3He4zimaJxNbj/NRAyD3h4qZ+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-n+6vbegKZZzi59HuT3QbvjL5SPSH1QegwcuPqRDnafvdv3zWqP6zbc+FYzEPjj21" crossorigin="anonymous"></script>
 <script>
   const svifa = new Svifa()
 </script>
@@ -828,6 +828,11 @@ creeps (see [Tuning the feel](#tuning-the-feel)). Firefox, at a screen scale of 
 so there Svifa gives no layers and every glide that even pace; nor on a device with only a touch screen, where nothing glides
 under a finger.
 
+Imported through a bundler (the ES module), drawing between pixels is a file of its own beside Svifa's, about 5 kB of it, asked for
+by the first `new Svifa()` that draws, so it is not part of what a page loads first. Until it arrives, glides are on whole pixels;
+if it cannot be loaded, they stay so and the console says it once. The script build, the CommonJS file and `legacy` hold all of
+Svifa in one file.
+
 To choose the blocks yourself, name them: a CSS selector, a list of elements, or a function that returns them (asked again whenever
 the page's elements change). Svifa gives each its layer. Name blocks that together cover everything that scrolls, and every sticky
 element inside a named one (Svifa names any it finds missing in the console); never an element with `position: fixed` or an
@@ -1046,16 +1051,19 @@ moves the page at once. Use `svifa.scrollTo` for a glide.
 
 ## Browser support
 
-Svifa is tested in current Chromium, Firefox and WebKit, the engine of Safari. It needs a browser that runs ES2019 and supports the
-options form of `scrollTo`. Drawing between pixels also needs the CSS `translate` property (Chrome and Edge 104, Firefox 72,
+Svifa is tested in current Chromium, Firefox and WebKit, the engine of Safari. It ships as ES2020, which Chrome and Edge 80,
+Firefox 74 and Safari 13.1 read, and needs the options form of `scrollTo`. For an older browser, or a build tool that stops at
+ES2019 (webpack 4), the same code is under `legacy`: import `@arcwrightstudio/svifa/legacy` (or `/legacy/react`, `/legacy/vue`,
+`/legacy/svelte`, `/legacy/solid`), or load `dist/legacy/svifa.global.min.js`. Use one of the two throughout an app. Drawing between pixels also needs the CSS `translate` property (Chrome and Edge 104, Firefox 72,
 Safari 14.1) and is left off without it. Keeping a scroll bar's room while stopped uses `scrollbar-gutter` (Chrome and Edge 94,
 Firefox 97, Safari 18.2); where it is missing, a page with a scroll bar that takes room can shift by its width while stopped.
 
 Taking over from a key, a touch and a script's scroll is tested in all three engines, from find in page in Chromium and Firefox,
 and from a drag of the scroll bar in Chromium.
 
-Svifa works on a page with a strict Content Security Policy: it writes no inline script or style attribute, evaluates no strings,
-fetches nothing, and passes no string to a script sink, so `require-trusted-types-for 'script'` holds too. It styles elements
+Svifa works on a page with a strict Content Security Policy: it writes no inline script or style attribute, evaluates no strings
+and passes no string to a script sink, so `require-trusted-types-for 'script'` holds too. It fetches no data; the one thing the ES
+module loads is its own [second file](#drawing-between-pixels), from beside itself, as a bundler places it. It styles elements
 only through their `style` property, which no policy restricts. This is tested in all three engines.
 
 ## Package
@@ -1065,6 +1073,7 @@ only through their `style` property, which no policy restricts. This is tested i
 | `import Svifa from '@arcwrightstudio/svifa'`                  | `dist/svifa.js` (ES module)                            |
 | `const { Svifa } = require('@arcwrightstudio/svifa')`         | `dist/svifa.cjs` (CommonJS)                            |
 | `<script src=".../dist/svifa.global.min.js">`                 | sets `window.Svifa`                                    |
+| `import Svifa from '@arcwrightstudio/svifa/legacy'`           | `dist/legacy/svifa.js`: the same in ES2019 ([Browser support](#browser-support)) |
 | `@arcwrightstudio/svifa/svifa.css`                            | the optional stylesheet                                |
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/react'` | `dist/react.js`, for React and Next.js (needs `react`) |
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/vue'`   | `dist/vue.js`, for Vue, and Nuxt (needs `vue`)         |

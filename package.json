@@ -128,6 +128,56 @@
       }
     },
     "./astro": "./astro/SmoothScroll.astro",
+    "./legacy": {
+      "import": {
+        "types": "./dist/svifa.d.ts",
+        "default": "./dist/legacy/svifa.js"
+      },
+      "require": {
+        "types": "./dist/svifa.d.cts",
+        "default": "./dist/legacy/svifa.cjs"
+      }
+    },
+    "./legacy/react": {
+      "import": {
+        "types": "./dist/react.d.ts",
+        "default": "./dist/legacy/react.js"
+      },
+      "require": {
+        "types": "./dist/react.d.cts",
+        "default": "./dist/legacy/react.cjs"
+      }
+    },
+    "./legacy/vue": {
+      "import": {
+        "types": "./dist/vue.d.ts",
+        "default": "./dist/legacy/vue.js"
+      },
+      "require": {
+        "types": "./dist/vue.d.cts",
+        "default": "./dist/legacy/vue.cjs"
+      }
+    },
+    "./legacy/svelte": {
+      "import": {
+        "types": "./dist/svelte.d.ts",
+        "default": "./dist/legacy/svelte.js"
+      },
+      "require": {
+        "types": "./dist/svelte.d.cts",
+        "default": "./dist/legacy/svelte.cjs"
+      }
+    },
+    "./legacy/solid": {
+      "import": {
+        "types": "./dist/solid.d.ts",
+        "default": "./dist/legacy/solid.js"
+      },
+      "require": {
+        "types": "./dist/solid.d.cts",
+        "default": "./dist/legacy/solid.cjs"
+      }
+    },
     "./svifa.css": "./svifa.css",
     "./package.json": "./package.json"
   },
@@ -141,6 +191,7 @@
     "solid2",
     "angular",
     "astro",
+    "legacy",
     "svifa.css",
     "llms.txt"
   ],
@@ -206,6 +257,7 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "acorn": "8.19.0",
     "esbuild": "0.28.2",
     "fast-check": "4.11.0",
     "istanbul-lib-coverage": "3.2.2",

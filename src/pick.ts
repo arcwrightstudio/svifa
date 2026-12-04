@@ -6,7 +6,7 @@
 // element a stacking context (what is inside is drawn with it, at the level of positioned elements) and the containing block of
 // fixed elements inside it. A block is given one only where its styles show that neither changes what the page looks like.
 
-import { boxOf, childrenOf, parentOf, shadowed } from './dom'
+import { boxOf, childrenOf, parentOf, shadowed, EDITABLE, SCROLLING } from './dom'
 
 type Styled = Element & ElementCSSInlineStyle
 
@@ -29,9 +29,6 @@ const MOST = 200
 export const SILENT: ReadonlySet<string> = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'TEMPLATE', 'NOSCRIPT', 'BASE', 'TITLE'])
 
 // Form controls and editable text scroll the browser's own way: they are never boxes that glide.
-const EDITABLE = new Set(['TEXTAREA', 'SELECT', 'INPUT'])
-
-const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
 
 const none = (value: string | undefined) => !value || value === 'none'
 

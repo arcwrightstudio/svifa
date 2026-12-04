@@ -1,0 +1,6 @@
+{
+  "main": "../../dist/legacy/react.cjs",
+  "module": "../../dist/legacy/react.js",
+  "types": "../../dist/react.d.ts",
+  "sideEffects": false
+}

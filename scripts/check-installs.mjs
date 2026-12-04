@@ -42,6 +42,13 @@ export const wrong = () => new Svifa({ smooth: true })`
 // the React entry, beside React (it imports the core from the file beside it, which every manager has to keep in place)
 const REACT = `import { SmoothScroll, useSvifa } from '@arcwrightstudio/svifa/react'
 console.log(JSON.stringify({ react: typeof SmoothScroll === 'function' && typeof useSvifa === 'function' }))`
+// the ES2019 copy, and a framework's entry there
+const LEGACY = `import { Svifa } from '@arcwrightstudio/svifa/legacy'
+import { SmoothScroll } from '@arcwrightstudio/svifa/legacy/react'
+console.log(JSON.stringify({ legacy: typeof Svifa === 'function' && typeof SmoothScroll === 'function' }))`
+const LEGACY_TS = `import Svifa from '@arcwrightstudio/svifa/legacy'
+import { useSvifa } from '@arcwrightstudio/svifa/legacy/react'
+export const parts = [Svifa, useSvifa] as const`
 const REACT_TS = `import { SmoothScroll, useSvifa, type SmoothScrollProps } from '@arcwrightstudio/svifa/react'
 import type { Svifa } from '@arcwrightstudio/svifa'
 const props: SmoothScrollProps = { lerp: 0.08, anchors: { offset: -80 } }
@@ -103,6 +110,8 @@ function project(name) {
   writeFileSync(join(dir, 'check.cjs'), CJS)
   writeFileSync(join(dir, 'use.ts'), TS)
   writeFileSync(join(dir, 'entry.js'), ENTRY)
+  writeFileSync(join(dir, 'legacy.mjs'), LEGACY)
+  writeFileSync(join(dir, 'legacy.ts'), LEGACY_TS)
   writeFileSync(join(dir, 'react.mjs'), REACT)
   writeFileSync(join(dir, 'react.cjs'), REACT_CJS)
   writeFileSync(join(dir, 'react.ts'), REACT_TS)
@@ -126,7 +135,7 @@ function typecheck(dir, resolution, extra = []) {
         node10: { module: 'CommonJS', moduleResolution: 'Node10' },
       }[resolution],
     },
-    files: ['use.ts', 'react.ts', ...extra],
+    files: ['use.ts', 'react.ts', 'legacy.ts', ...extra],
   }
   writeFileSync(join(dir, `tsconfig.${resolution}.json`), JSON.stringify(config))
   use(`${resolution === 'node10' ? TSC_5 : TSC} -p tsconfig.${resolution}.json`, dir)
@@ -172,6 +181,7 @@ for (const [name, install] of [
     ['types (nodenext)', () => typecheck(dir, 'nodenext')],
     ['types (node10)', () => typecheck(dir, 'node10')],
     ['react entry', () => lastJson(use('node react.mjs', dir)).react],
+    ['legacy entries', () => lastJson(use('node legacy.mjs', dir)).legacy],
     ['bundle with css', () => bundle(dir)],
     ...(name === 'npm'
       ? [
