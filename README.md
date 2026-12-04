@@ -41,7 +41,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   else that reads the scroll position work as they do without it.
 - **Out of the way.** The keyboard, the scroll bar, touch (unless you turn on [`touch`](#touch)) and find in page stay the browser's own, and any of them takes over from
   a scroll at once, as does any scroll Svifa did not make. A reader who asks for reduced motion gets the browser's own scrolling.
-- **Small and anywhere.** Plain JavaScript with no dependencies, about 18 kB minified and gzipped, and safe to import during server
+- **Small and anywhere.** Plain JavaScript with no dependencies, about 17 kB minified and gzipped, and safe to import during server
   rendering. Components for React, Vue, Svelte, Solid, Angular and Astro, so for Next.js, Nuxt and SvelteKit too. ES module,
   CommonJS and a `<script>` build, with TypeScript types.
 - **Ready for AI coding tools.** Every option is documented in the types, and [`llms.txt`](./llms.txt) holds the whole API in one
@@ -254,7 +254,7 @@ Each installs and imports it as published, Yarn's Plug'n'Play mode included.
 Or load the script build, which sets `window.Svifa`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-uVnw4IKJACQ25L9de6FLYK7bPmwCEPuaMzfclGhQo9rEQDDbZhXF2LsLCGAnf5kP" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-8w0SqGaAAKvwj+Jk1eiaMWPU6y2WH4GqVIEx2BPaY6Xbx7F3GedamylKWGH1UBRF" crossorigin="anonymous"></script>
 ```
 
 Pin the exact version in the address, as here: the `integrity` hash then makes the browser refuse any file that differs from the
@@ -558,7 +558,7 @@ each page as it comes in. A script reaches the page's Svifa through the hidden e
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-uVnw4IKJACQ25L9de6FLYK7bPmwCEPuaMzfclGhQo9rEQDDbZhXF2LsLCGAnf5kP" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-8w0SqGaAAKvwj+Jk1eiaMWPU6y2WH4GqVIEx2BPaY6Xbx7F3GedamylKWGH1UBRF" crossorigin="anonymous"></script>
 <script>
   const svifa = new Svifa()
 </script>

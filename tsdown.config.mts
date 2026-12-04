@@ -73,15 +73,15 @@ const builds = (target: 'es2020' | 'es2019', outDir: string, frameworks: string[
       }),
       banner: name === 'react' ? { js: "'use client'" } : undefined,
     })),
-    // for a plain <script> tag: window.Svifa, readable and minified (keepNames: the class is still called Svifa in devtools)
+    // for a plain <script> tag: window.Svifa, readable and minified (class names are kept: DevTools still calls it Svifa)
     ...[false, true].map((minify): UserConfig => ({
       ...common,
       entry: { [minify ? 'svifa.global.min' : 'svifa.global']: 'src/global.ts' },
       format: 'iife',
       platform: 'browser',
-      minify,
+      minify: minify && { compress: true, codegen: true, mangle: { keepNames: { class: true, function: false } } },
       // named as written (svifa.global.js), with no format in the name
-      outputOptions: (options) => ({ ...options, entryFileNames: '[name].js', keepNames: true }),
+      outputOptions: (options) => ({ ...options, entryFileNames: '[name].js' }),
     })),
   ]
 }

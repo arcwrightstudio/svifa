@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { runInNewContext } from 'node:vm'
 import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 import { parse } from 'acorn'
@@ -79,6 +80,17 @@ test.describe('the package', () => {
     expect(arrived).toEqual([true, 500])
   })
 
+  // DevTools names an object by its class, so the one a developer holds keeps its name through minifying
+  test('calls the class Svifa in every script build', () => {
+    for (const file of built('dist')
+      .concat(built('dist/legacy'))
+      .filter((file) => file.includes('.global'))) {
+      const window: { Svifa?: { name: string } } = {}
+      runInNewContext(readFileSync(join(root, file), 'utf8'), { window })
+      expect(window.Svifa?.name, file).toBe('Svifa')
+    }
+  })
+
   test('is as small as the README says, minified and gzipped, to within half a kilobyte', () => {
     const said = /about (\d+(?:\.\d+)?) kB minified and gzipped/.exec(readFileSync(join(root, 'README.md'), 'utf8'))
     expect(said, 'the README gives the size as "about N kB minified and gzipped"').not.toBeNull()
@@ -87,8 +99,8 @@ test.describe('the package', () => {
   })
 
   // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
-  test('stays under 18 kB minified and gzipped', () => {
-    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(18_000)
+  test('stays under 17.4 kB minified and gzipped', () => {
+    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(17_400)
   })
 
   test('has every option and member of Svifa in the README and in llms.txt', () => {
