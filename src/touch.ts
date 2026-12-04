@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Arcwright Studio
 
 // A finger on the screen, for the `touch` option: how far it moved since the last event, and how fast it was going when it lifted.
+import type { Track } from './track'
 
 /** A glide after a flick closes this share of what is left every sixtieth of a second, so it goes a third of a second's worth on. */
 export const FLICK_LERP = 0.05
@@ -73,4 +74,17 @@ export class Finger {
     }
     return { x: along('x'), y: along('y') }
   }
+}
+
+/** How far a movement of a finger takes an axis: toward the end of a scroller laid out in reverse is the other way on the screen. */
+export const along = (track: Track, movement: { x: number; y: number }): number => {
+  if (track.area.frozen) return 0
+  const by = track.area.horizontal ? movement.x : movement.y
+  return track.area.reversed ? -by : by
+}
+
+/** `goal` kept to what the axis can reach, which on one that goes round is anywhere. */
+export const reach = (track: Track, goal: number): number => {
+  const limit = track.area.measure()
+  return track.loops && limit > 0 ? goal : Math.min(Math.max(goal, 0), limit)
 }

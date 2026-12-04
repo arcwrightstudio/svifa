@@ -107,6 +107,8 @@ export class Subpixel {
     this._scroller = _scrollers[0]
     this._leftover = _scrollers.map(() => 0)
     this._schedule()
+    // after the elements are chosen, once the page is idle
+    whenIdle(() => this._checkSticky())
   }
 
   /** Whether anything is drawn between pixels: elements are chosen, and their layers are on. */
@@ -543,8 +545,8 @@ export class Subpixel {
    * Warns, once, about sticky elements inside elements the subpixel option lists that are not listed themselves: they move with the
    * element around them by up to half a pixel while they should be held still. (Elements Svifa chooses itself include them.)
    */
-  checkSticky(): void {
-    if (this._source === 'auto') return
+  private _checkSticky(): void {
+    if (this._destroyed || this._source === 'auto') return
     if (!this._known) this._choose()
     const parts = this._lookUp()
     const listed = new Set<Element>(parts.map((part) => part.element))

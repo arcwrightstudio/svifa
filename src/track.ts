@@ -82,30 +82,30 @@ export class Track {
 
 /** An axis as anyone may read it (`svifa.x`, `svifa.y`). */
 export class AxisView implements AxisState {
-  constructor(private readonly track: Track) {}
+  constructor(private readonly _track: Track) {}
 
   get scroll(): number {
-    return this.track.scroll
+    return this._track.scroll
   }
 
   get target(): number {
-    return this.track.target
+    return this._track.target
   }
 
   get limit(): number {
-    return this.track.area.measure()
+    return this._track.area.measure()
   }
 
   get progress(): number {
-    const limit = this.track.area.measure()
-    return limit > 0 ? this.track.scroll / limit : 1
+    const limit = this._track.area.measure()
+    return limit > 0 ? this._track.scroll / limit : 1
   }
 
   get velocity(): number {
-    return this.track.report.velocity
+    return this._track.report.velocity
   }
 
   get direction(): -1 | 0 | 1 {
-    return this.track.report.direction
+    return this._track.report.direction
   }
 }

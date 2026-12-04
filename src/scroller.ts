@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
+import { SCROLLING } from './dom'
 import type { Axis } from './types'
 
 // Whether this browser takes behavior: 'instant' (it moves the scroller at once whatever the page's scroll-behavior says). Asked once.
 let instantKnown: boolean | undefined
-
-const SCROLLS = ['auto', 'scroll', 'overlay']
 
 /**
  * The finest grid a browser keeps a scroll position on, in places per CSS pixel: device pixels. Zoomed out, a device pixel spans
@@ -312,8 +311,7 @@ function bodyScrolls(horizontal: boolean) {
   const property = horizontal ? 'overflowX' : 'overflowY'
   if (document.scrollingElement === document.body) return false
   return (
-    getComputedStyle(document.documentElement)[property] !== 'visible' &&
-    SCROLLS.includes(getComputedStyle(document.body)[property])
+    getComputedStyle(document.documentElement)[property] !== 'visible' && SCROLLING.has(getComputedStyle(document.body)[property])
   )
 }
 
