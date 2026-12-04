@@ -30,8 +30,8 @@ Svifa runs inside the page, with the page's own privileges. Its security require
 
 - It never sends or fetches anything, and never stores anything: no network requests, cookies or storage.
 - It never writes HTML or runs code it is given as text. What it changes is limited to: the scroll position; its own classes on
-  the scroller; while a glide is drawn between pixels, the `translate` of the elements listed in `subpixel` and the scroller's
-  `overflow-anchor`; while it is stopped, the scroller's `scrollbar-gutter`; in browsers without instant scrolling, the scroller's
+  the scroller; while it draws between pixels, the `will-change` and `translate` of the elements listed in `subpixel` and the
+  scroller's `overflow-anchor`; while it is stopped, the scroller's `scrollbar-gutter`; in browsers without instant scrolling, the scroller's
   `scroll-behavior`; a `tabindex` on the place a same-page link leads to, for as long as it has the keyboard focus; and, with
   `anchors`, the address of the same page in the browser's history. Each change to the page is put back when Svifa is done with it;
   the history entry stays, as the browser's own entry for that link would.
@@ -123,6 +123,8 @@ Why the requirements above hold.
 
 - A visitor, or a link someone sends them: wheel, key, touch and pointer events, and the fragment of the address. Svifa reads only
   how far and which way an event moves, which key it is, and, for a fragment, the id it names.
+- Markup the page lets others write, such as a comment or a post: Svifa reads the elements it may draw and the boxes that scroll,
+  through the DOM's own prototypes, and leaves alone a form whose controls' names would answer for the form itself.
 - The page's own code, which is trusted by the page: Svifa gives it no capability it did not already have.
 - The delivery of Svifa itself: a changed package on npm, a changed file on a CDN, or a compromised build.
 
@@ -164,22 +166,26 @@ property tests that feed Svifa generated input, options of kinds its types do no
 
 ## Security review
 
-The latest review was on 21 October 2026, of version 1.0.0 and the changes since it (scrolling both ways). It checked the code and
-the release path against the requirements and the trust boundaries above:
+The latest review was on 4 December 2026, of version 1.3. It scanned the whole repository, then checked the code and the release
+path, what was added after the scan included, against the requirements and the trust boundaries above:
 
-- Every write to the page: the `translate` of the `subpixel` elements, the scroller's `overflow-anchor`, `scrollbar-gutter` and
-  `scroll-behavior`, its classes, and a `tabindex` while the place a link leads to has the focus. Each value written is a number
-  Svifa works out, a fixed word, or the value that was there before.
-- Every input from outside the page's code: wheel, key, touch and pointer events, read only for how far, which way and which key;
-  and a same-page link, whose address is parsed with `URL`, compared with the page's own origin, path and query, decoded with a
-  malformed escape taken as written, and looked up only with `getElementById`.
+- Every write to the page: the `will-change` and `translate` of the `subpixel` elements, the scroller's `overflow-anchor`,
+  `scrollbar-gutter` and `scroll-behavior`, its classes, and a `tabindex` while the place a link leads to has the focus. Each value
+  written is a number Svifa works out, a fixed word, or the value that was there before.
+- Every input from outside the page's code: wheel, key, touch and pointer events, read only for how far, which way and which key,
+  on the scroller and on an `eventsTarget`; and a followed link, whose address is parsed with `URL` and compared with the page's
+  own origin, path and query. A same-page link's fragment is decoded with a malformed escape taken as written and looked up only
+  with `getElementById`; with `stopOnNavigate`, a link to another page of the site only stops the glide.
 - Every selector a page passes (`scrollTo`, `subpixel`): looked up only with `querySelector`, `querySelectorAll` or
   `getElementById`, and one the browser cannot read finds nothing rather than throwing.
 - The options: each is read by its known name and checked; nothing from outside is merged into another object, and no string
   becomes code.
-- The workflows: read-only tokens by default, an OpenID Connect token only for the job that stages a release, no credentials kept
-  in a checkout, and every action pinned to a commit.
+- The workflows: read-only tokens by default, an OpenID Connect token only for the jobs that stage a release and publish the demo
+  page, no credentials kept in a checkout, and every action pinned to a commit.
 - The package: no runtime dependencies and no install scripts, and its files are exactly what the build makes from the release's
   tag, which CI checks by building the newest release again and comparing it with npm's copy byte for byte.
 
-Nothing needed a fix. The review is repeated for every minor version, and at least once a year.
+Two problems of low severity were found and fixed in 1.3.0, each with a test, both reached through markup a page lets others
+write: a form with a control named after a DOM property could freeze the page, and, with `scroller={window}` in the React
+component, an element named `current` could be taken for the page. The review is repeated for every minor version, which the tests
+require, and at least once a year.

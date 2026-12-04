@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # daily too, so a change in the runners or in what npm serves is seen without a push; and by hand
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -171,3 +175,14 @@ jobs:
         with:
           fail-on-severity: low
           deny-licenses: AGPL-1.0-only, AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later
+
+  # on main, a run that fails opens an issue and the next that passes closes it
+  report:
+    needs: [check, examples, oldest, reproducible]
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read # for the report to check out its script
+      issues: write # for the report to open, add to and close the issue
+    uses: $/.github/workflows/report.yml
+    with:
+      results: ${{ toJSON(needs) }}

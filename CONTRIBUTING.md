@@ -52,6 +52,12 @@ request also gets dependency review and the sign-off check, and CodeQL analyses 
 required checks pass. Before a version is staged on npm, the Release workflow checks the dependencies with `npm audit` and runs the
 lint, the types, the build, the suite and the package checks again.
 
+CI also runs on `main` once a day, and once a week the suite runs against the newest releases of the browsers and the frameworks
+(`.github/workflows/newest.yml`). A run on `main`, a release or a publication of the demo page that fails opens an issue labelled
+`regression` naming what failed, and the next run that passes closes it. What the tests hold fails the run: behaviour in all three
+engines, the work a frame costs, the size limit, the coverage floors, the README's and `llms.txt`'s cover of the API, and a
+security review of the minor version being built.
+
 ### How it works
 
 Svifa is one object per scroller. Its input handlers (the wheel, keys, touch, same-page links) turn what the reader does into a

@@ -33,6 +33,33 @@ test.describe('the package', () => {
     expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(18_500)
   })
 
+  test('has every option and member of Svifa in the README and in llms.txt', () => {
+    const types = readFileSync(join(root, 'dist/svifa.d.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const names = new Set(
+      [...types.matchAll(/^(?: {2}|\t)(?!private|protected)(?:static |readonly |declare )*(?:get |set )?([a-zA-Z]\w*)\??[:(<]/gm)]
+        .map((found) => found[1]!)
+        .filter((name) => name !== 'constructor')
+    )
+    expect(names.size).toBeGreaterThan(40)
+    for (const file of ['README.md', 'llms.txt']) {
+      const text = readFileSync(join(root, file), 'utf8')
+      const missing = [...names].filter((name) => !new RegExp(`\\b${name}\\b`).test(text))
+      expect(missing, `missing from ${file}`).toEqual([])
+    }
+  })
+
+  // SECURITY.md promises the review again for every minor version: a version it has not seen is not released
+  test('has a security review in SECURITY.md of this minor version', () => {
+    const minor = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+      .version.split('.')
+      .slice(0, 2)
+      .join('.')
+    const review = /## Security review\s+The latest review was on [^,]+, of version (\d+\.\d+)\./.exec(
+      readFileSync(join(root, 'SECURITY.md'), 'utf8')
+    )
+    expect(review?.[1]).toBe(minor)
+  })
+
   test('imports on a server (no window), and says plainly what to do if constructed there', () => {
     const out = node(
       `import Svifa, { Svifa as Named, easeOut, version } from ${JSON.stringify(pathToFileURL(join(root, 'dist/svifa.js')).href)}
