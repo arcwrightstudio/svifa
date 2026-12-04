@@ -56,16 +56,16 @@ useSvifa((g) => setProgress(g.progress))             // called on every scroll
 <button onClick={() => svifa?.scrollTo('top')}>Top</button>
 ```
 
-SmoothScroll props are the options below; `scroller` may also be a ref. Changing lerp, duration, easing, wheel, wheelSpeed, nested,
-native, chain, anchors or snap retunes the running Svifa (a prop taken off goes back to its default); changing scroller, axis,
-subpixel (true, false or a selector), reducedMotion or autoRaf makes it again. Works under StrictMode.
+SmoothScroll props are the options below; `scroller` may also be a ref. Changing lerp, duration, easing, wheel, wheelSpeed, touch, flickSpeed,
+flickLerp, nested, native, chain, anchors, stopOnNavigate or snap retunes the running Svifa (a prop taken off goes back to its default); changing scroller, axis,
+subpixel (true, false or a selector), reducedMotion, eventsTarget or autoRaf makes it again. Works under StrictMode.
 
 ## Vue and Nuxt (@arcwrightstudio/svifa/vue, needs vue 3.3 or later)
 
 ```vue
 <script setup>
 import { SmoothScroll, useSvifa } from '@arcwrightstudio/svifa/vue'
-import '@arcwrightstudio/svifa/svifa.css'          // Nuxt: css: ['@arcwrightstudio/svifa/svifa.css'] in nuxt.config.ts
+import '@arcwrightstudio/svifa/svifa.css'          // Nuxt needs neither import: modules: ['@arcwrightstudio/svifa/nuxt'] in nuxt.config.ts
 </script>
 <template><SmoothScroll :lerp="0.08"><RouterView /></SmoothScroll></template>   <!-- Nuxt: <NuxtPage /> in app/app.vue -->
 ```
@@ -145,13 +145,17 @@ onMount, afterNextRender or a script tag, then `svifa.destroy()`.
 | easing | ease-out | (t: 0..1) => 0..1, for a timed glide. |
 | wheel | true | false leaves the wheel to the browser; scrollTo still glides. |
 | wheelSpeed | 1 | Multiplies every wheel and trackpad movement. |
-| touch | false | Move the scroller through Svifa for one finger too, with a glide after a flick. The browser keeps gestures at the page's ends, across the axis, with two fingers, on scrolling boxes inside, on snapping scrollers and with reduced motion. |
+| touch | false | Move the scroller through Svifa for one finger too, with a glide after a flick. The browser keeps gestures at the page's ends, on an end of the selected text, across the axis, with two fingers, on scrolling boxes inside, on snapping scrollers and with reduced motion. |
+| flickSpeed | 1 | With touch, how far a flick glides on, as a multiple of the usual distance; 0 ends where the finger lifts. |
+| flickLerp | 0.05 | With touch, how quickly the glide after a flick comes to rest, as lerp for the wheel (above 0, at most 1). |
+| eventsTarget | none | An element or window outside the scroller whose wheel turns (and, with touch, finger) move it too. |
 | input | none | (movement) => boolean | void: sees each wheel movement first; change movement.x / movement.y (px), or return false to leave it to the browser. movement.event is the event. |
 | nested | true | A scrolling box inside glides the wheel itself while it can move that way (same feel, drawn between pixels), then hands it on. 'native' leaves boxes to the browser, false glides the scroller over them, (box) => true / false / 'native' / options decides per box. |
 | native | none | (element) => boolean: elements whose wheel turns are left to the browser. data-svifa-native on an element does the same. |
 | chain | true | For an element scroller: at its start or end the wheel goes on to the page. |
 | subpixel | true | Draw between whole pixels while gliding, on blocks Svifa chooses; or a selector, a list or a function naming them; false for whole pixels (see below). |
 | anchors | false | true, or scrollTo options: glide to same-page links (#id, #, #top). Adds a history entry, sends hashchange, moves keyboard focus for a link pressed from the keyboard. |
+| stopOnNavigate | false | Stop the glide under way when a link to another page of the site is followed (apps that change pages without loading them). |
 | snap | false | Glide to the snap points the page sets in CSS (scroll-snap-type, scroll-snap-align). The wheel goes as far as it would and rests on the nearest point; mandatory: one notch or swipe moves one point; proximity: rests on a point only within a third of the visible area. scrollTo and same-page links rest on the nearest point. scroll-padding, scroll-margin, scroll-snap-stop and areas longer than the visible area are honoured; every rest is where the browser itself would rest. |
 | infinite | false | The wheel and scrollTo go round from the end to the start and back; scrollTo takes the shorter way. Repeat the first visible area of the content at its end. Keyboard, scroll bar and touch stop at the ends; snapping is left to the browser. |
 | reducedMotion | true | Follow prefers-reduced-motion. |
@@ -168,8 +172,10 @@ A number that is not finite is taken as its default.
   view first). Resolves true on arrival, false if something else moved the scroller, the wheel or a later scrollTo took over, Svifa
   is stopped, or the target is missing (with a warning). Never rejects.
 - lock() / unlock(): hold only the wheel; a glide under way, scrollTo, the keyboard and the scroll bar go on. isLocked says so.
-- configure(changes): change lerp, duration, easing, wheel, wheelSpeed, touch, input, nested, native, chain, anchors, snap while running
+- configure(changes): change lerp, duration, easing, wheel, wheelSpeed, touch, flickSpeed, flickLerp, input, nested, native, chain, anchors, stopOnNavigate, snap while running
   (duration: undefined goes back to lerp). Other options are fixed at creation.
+- Svifa.get(scroller) (static): the Svifa moving that scroller, one it made for a box inside included; window, body and <html> give
+  the page's; null where none does and on the server.
 - stop() / start(): hold the scroller for a dialog; with svifa.css the keyboard and the scroll bar are held too, and the scroll
   bar's room is kept so nothing shifts.
 - on('scroll', listener) returns an unsubscribe function; off('scroll', listener). The listener gets the Svifa instance. One that throws stops nothing; its error is reported as an uncaught one.
@@ -183,7 +189,7 @@ scroll (current position: exact while gliding, the browser's at rest), target, l
 its own ({ scroll, target, limit, progress, velocity, direction }, null for an axis it does not move); both ways, the single-axis
 properties are the vertical axis. Exports: Svifa (default and named), easeOut, version; types SvifaOptions, ScrollToOptions,
 TunableOptions, Movement, SvifaTarget, Point, AxisState, Easing, Axis, SvifaEvent, ResolvedOptions. Entries: /react, /vue, /svelte, /solid, /solid2,
-/angular, /astro, /svifa.css.
+/angular, /astro, /nuxt (the Nuxt module), /svifa.css.
 
 ## Events and classes
 

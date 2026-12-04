@@ -11,13 +11,13 @@ Svifa follows [semantic versioning](https://semver.org).
 - `touch`: move the scroller through Svifa for a finger too, with a glide after a flick. Off by default.
 - `infinite`: the wheel and `scrollTo` go round, from the end of the content on to its start and back.
 - `input`: sees every movement of the wheel before Svifa uses it, to change it or leave it to the browser.
-- Switching guides in the README, one for each library it compares Svifa with.
-- Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
-- `Svifa.get(scroller)`: the Svifa that moves a scroller, the one made for a box inside included.
-- `stopOnNavigate`: stop the glide under way when a link to another page of the site is followed.
 - `flickSpeed` and `flickLerp`: how far a flick glides on, and how quickly it comes to rest.
 - `eventsTarget`: an element, or `window`, outside the scroller whose wheel turns and finger move it too.
+- `stopOnNavigate`: stop the glide under way when a link to another page of the site is followed.
+- `Svifa.get(scroller)`: the Svifa that moves a scroller, the one made for a box inside included.
 - Nuxt: a module, `@arcwrightstudio/svifa/nuxt`, that adds `SmoothScroll`, `useSvifa` and the stylesheet.
+- Switching guides in the README, one for each library it compares Svifa with.
+- Solid 2: `SmoothScroll` and `useSvifa` from `@arcwrightstudio/svifa/solid2`. `@arcwrightstudio/svifa/solid` stays for Solid 1.
 
 ### Fixed
 

@@ -41,7 +41,7 @@ longer than that before its next pixel, at any refresh rate. Around that, it get
   else that reads the scroll position work as they do without it.
 - **Out of the way.** The keyboard, the scroll bar, touch (unless you turn on [`touch`](#touch)) and find in page stay the browser's own, and any of them takes over from
   a scroll at once, as does any scroll Svifa did not make. A reader who asks for reduced motion gets the browser's own scrolling.
-- **Small and anywhere.** Plain JavaScript with no dependencies, about 17.9 kB minified and gzipped, and safe to import during server
+- **Small and anywhere.** Plain JavaScript with no dependencies, about 18 kB minified and gzipped, and safe to import during server
   rendering. Components for React, Vue, Svelte, Solid, Angular and Astro, so for Next.js, Nuxt and SvelteKit too. ES module,
   CommonJS and a `<script>` build, with TypeScript types.
 - **Ready for AI coding tools.** Every option is documented in the types, and [`llms.txt`](./llms.txt) holds the whole API in one
@@ -60,7 +60,9 @@ library and browser, giving the longer of the two. Chrome 155, Edge 155 and Fire
 27.2 is Playwright's build of Safari's engine for Windows, not Safari. The other rows come from the same pages driven in Chromium,
 Firefox and WebKit. Sizes are each page's setup bundled and minified with esbuild, JavaScript and CSS gzipped (so Svifa's figure
 includes its CSS file and differs a little from its script build's). Sizes and release dates were taken again on 4 December
-2026; the other rows are of the versions in the table's header.
+2026. The same day the rows on sticky headers, the scrolling box, snapping, same-page links, reduced motion and Space were checked
+again for Svifa 1.3.0 and Lenis 1.3.30 in Playwright's Chromium, Firefox and WebKit, with the same results. The rest is of the
+versions in the table's header.
 
 |                                                                                     | Svifa 1.2.0                               | Lenis 1.3.27                                                                  | Locomotive Scroll 5.0.1                 | GSAP ScrollSmoother 3.15.0                                       | Smooth Scrollbar 8.8.4                                          |
 | ----------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -72,13 +74,13 @@ includes its CSS file and differs a little from its script build's). Sizes and r
 | Find in page shows the match                                                        | Yes                                       | Yes                                                                           | Yes                                     | No                                                               | No                                                              |
 | Scroll-driven animations follow the page (Chromium)                                 | Yes                                       | Yes                                                                           | Yes                                     | Up to 780 px behind                                              | Do not move                                                     |
 | The wheel over a scrolling box inside the page                                      | The box glides                            | The page scrolls; with `allowNestedScroll`, the box scrolls the browser's way (1.3.30 can glide it, with `'smooth'`) | The page scrolls                        | The box scrolls the browser's way                                | The page scrolls                                                |
-| CSS scroll snapping, one wheel notch                                                | Glides to the next snap point             | Left to the browser, which pulls it back (snap points of its own in `lenis/snap`) | Left to the browser, which pulls it back | Snap points ignored                                              | Snap points ignored                                             |
+| CSS scroll snapping, one wheel notch                                                | With `snap: true`, glides to the next one | Left to the browser, which pulls it back (snap points of its own in `lenis/snap`) | Left to the browser, which pulls it back | Snap points ignored                                              | Snap points ignored                                             |
 | Same-page links                                                                     | Glide, with an offset                     | Glide, with an offset                                                         | Glide, with an offset                   | Jump                                                             | The address changes, the page stays                             |
 | A reader who asks for reduced motion                                                | No glide                                  | No smoothing                                                                  | Glides                                  | Glides                                                           | Glides                                                          |
 | Space and Page Down                                                                 | The browser's own                         | The browser's own                                                             | The browser's own                       | The browser's own                                                | Its own (Space moves 200 px)                                    |
 | Markup it needs                                                                     | None                                      | None                                                                          | None                                    | Two wrapper elements around the page                             | A container of fixed height                                     |
-| Components                                                                          | React, Vue, Svelte, Solid, Angular, Astro | React, Vue, Nuxt                                                              | None                                    | None                                                             | None                                                            |
-| Size on a page, minified and gzipped, on 4 December 2026 | 17.8 kB (1.3.0) | 6.5 kB (1.3.30) | 10.2 kB (5.1.2) | 50.1 kB (3.15.1) | 25.1 kB (8.8.4) |
+| Components                                                                          | React, Vue, Nuxt, Svelte, Solid, Angular, Astro | React, Vue, Nuxt                                                              | None                                    | None                                                             | None                                                            |
+| Size on a page, minified and gzipped, on 4 December 2026 | 18.7 kB (1.3.0) | 6.5 kB (1.3.30) | 10.2 kB (5.1.2) | 50.1 kB (3.15.1) | 25.1 kB (8.8.4) |
 | Runtime dependencies                                                                | None                                      | None                                                                          | Lenis 1.3.17                            | None                                                             | core-js, tslib                                                  |
 | License                                                                             | MIT                                       | MIT                                                                           | MIT                                     | GSAP's own no-charge license                                     | MIT                                                             |
 | Latest release, on 4 December 2026 | This one | 1 December 2026 | 2 December 2026 | 4 November 2026 | 5 June 2023 |
@@ -117,12 +119,20 @@ const svifa = new Svifa({ anchors: true })
 | `autoResize`, `resize()`                      | not needed: sizes are measured as they are                              |
 | `autoToggle`                                  | not needed: a scroller with `overflow: hidden` is left alone            |
 | `lenis/snap`                                  | `snap: true`, with the page's own CSS `scroll-snap-type`                |
+| `snap.add(position)`                          | a marker with `scroll-snap-align` ([Recipes](#recipes))                 |
 | `stop()`, `start()`, `destroy()`, `on`, `off` | the same names                                                          |
 | `lock()`, `unlock()`, `isLocked`              | the same names                                                          |
 | `virtualScroll`, `touchMultiplier`            | `input`                                                                 |
 | `syncTouch`                                   | `touch`                                                                 |
+| `syncTouchLerp`, `touchInertiaExponent`       | `flickLerp`, `flickSpeed`                                               |
+| `eventsTarget`                                | the same name; the scroller keeps taking its own wheel too              |
+| `stopInertiaOnNavigate`                       | `stopOnNavigate`                                                        |
+| `Lenis.get(element)`                          | `Svifa.get(element)`                                                    |
+| `gestureOrientation`                          | `input` ([Recipes](#recipes))                                           |
+| `data-lenis-prevent-vertical`, `-horizontal`  | `input` ([Recipes](#recipes))                                           |
 | `infinite`                                    | the same name                                                           |
 | `scrollTo(target, { onComplete })`            | `await svifa.scrollTo(target)`, which resolves `false` if taken over    |
+| `scrollTo(target, { onStart, userData })`     | code before the call; what it needs after, it closes over               |
 | `reset()` before another scroll               | not needed: a scroll Svifa did not make takes over                      |
 | `targetScroll`                                | `target`                                                                |
 | `isScrolling`                                 | `isGliding`                                                             |
@@ -137,7 +147,8 @@ gsap.ticker.add((time) => svifa.raf(time * 1000))
 gsap.ticker.lagSmoothing(0)
 ```
 
-In React, `<ReactLenis root>` becomes `<SmoothScroll>` and `useLenis` becomes `useSvifa`.
+In React, `<ReactLenis root>` becomes `<SmoothScroll>` and `useLenis` becomes `useSvifa`. In Nuxt, the `lenis/nuxt` module becomes
+`@arcwrightstudio/svifa/nuxt`.
 
 </details>
 
@@ -284,8 +295,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 ```
 
 `SmoothScroll` takes Svifa's options as props (and `scroller` as a ref too). It is a client component, so a server layout can render
-it. Changing a prop that shapes the feel (`lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `nested`, `native`, `chain`,
-`anchors`, `snap`) retunes the running Svifa, and one taken off goes back to its default; changing what it scrolls makes it again.
+it. Changing a prop that shapes the feel (`lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`,
+`flickLerp`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate`, `snap`) retunes the running Svifa, and one taken off goes back to its default; changing what it scrolls makes it again.
 Anything inside reaches the Svifa with `useSvifa` (in Next.js, from a client component: `'use client'` at the top of its file):
 
 ```tsx
@@ -364,14 +375,17 @@ Vue 3.3 and later.
 
 ### Nuxt
 
-The Vue component, in `app/app.vue` (in Nuxt 3, `app.vue`) or a layout. It makes the Svifa in the browser only, so server
+Add the module, and `SmoothScroll`, `useSvifa` and the stylesheet are there without an import:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({ modules: ['@arcwrightstudio/svifa/nuxt'] })
+```
+
+Then wrap the pages, in `app/app.vue` (in Nuxt 3, `app.vue`) or a layout. The Svifa is made in the browser only, so server
 rendering is untouched:
 
 ```vue
-<script setup>
-import { SmoothScroll } from '@arcwrightstudio/svifa/vue'
-</script>
-
 <template>
   <SmoothScroll :anchors="{ offset: -80 }">
     <NuxtPage />
@@ -379,8 +393,8 @@ import { SmoothScroll } from '@arcwrightstudio/svifa/vue'
 </template>
 ```
 
-Add the stylesheet in `nuxt.config.ts`: `css: ['@arcwrightstudio/svifa/svifa.css']`. Pages and components reach the Svifa with
-`useSvifa`, as above.
+Pages and components reach the Svifa with `useSvifa`, as above. With `svifa: { css: false }` in `nuxt.config.ts` the module
+leaves the stylesheet out.
 
 ### Svelte and SvelteKit
 
@@ -599,12 +613,16 @@ new Svifa({ lerp: 0.08, anchors: { offset: -80 } })
 | `wheel`         | `true`               | Glide the mouse wheel and the trackpad. `false` leaves them to the browser; `scrollTo` still glides.                                                                                                           |
 | `wheelSpeed`    | `1`                  | Multiplies every wheel and trackpad movement.                                                                                                                                                                  |
 | `touch`         | `false`              | Move the scroller through Svifa for a finger too, with a glide after a flick. See [Touch](#touch).                                                                                                             |
+| `flickSpeed`    | `1`                  | With `touch`, how far a flick glides on, as a multiple of the usual distance; `0` ends where the finger lifts. |
+| `flickLerp`     | `0.05`               | With `touch`, how quickly the glide after a flick comes to rest, as `lerp` does for the wheel: lower goes further and longer. |
+| `eventsTarget`  | none                 | An element, or `window`, outside the scroller whose wheel turns (and, with `touch`, finger) move it too. See [Input from outside the scroller](#input-from-outside-the-scroller). |
 | `input`         | none                 | `(movement) => boolean \| void`. Sees every movement of the wheel first: change `movement.x` and `movement.y` (pixels), or return `false` to leave it to the browser. |
 | `nested`        | `true`               | How the wheel moves a scrolling box inside the scroller (a menu, a code sample, a chat log) while the box can move that way: `true` glides it as the scroller glides, `'native'` leaves it to the browser, `false` glides the scroller over it, and a function decides for each box. See [Scrolling boxes inside](#scrolling-boxes-inside). |
 | `native`        | none                 | `(element) => boolean`. Elements whose wheel turns are always left to the browser.                                                                                                                             |
 | `chain`         | `true`               | For a scrolling element: once it is at its start or end, the wheel carries on to the page around it, as the browser's own scrolling does.                                                                    |
 | `subpixel`      | `true`               | Draw the content between whole pixels while it glides, on elements Svifa chooses; or name the elements; `false` draws on whole pixels. See [Drawing between pixels](#drawing-between-pixels). |
 | `anchors`       | `false`              | Glide to same-page links when they are clicked. `true`, or `scrollTo` options for every such glide. See [Same-page links](#same-page-links).                                                                  |
+| `stopOnNavigate` | `false`              | Stop the glide under way when a link to another page of the site is followed, so an app that changes pages without loading them does not carry it on to the new one. |
 | `snap`          | `false`              | Glide to the snap points the page sets in CSS (`scroll-snap-type`). See [Scroll snapping](#scroll-snapping).                                                                                                  |
 | `infinite`      | `false`              | Let the wheel and `scrollTo` go round, from the end on to the start and back. See [Going round](#going-round).                                                                                                 |
 | `reducedMotion` | `true`               | Follow the reader's reduced-motion setting: while it is on, the wheel is the browser's and `scrollTo` moves at once.                                                                                          |
@@ -650,10 +668,10 @@ moves at once and resolves `true`.
 
 ### `configure(changes)`
 
-Changes how Svifa feels while it runs: `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `input`, `nested`, `native`, `chain`,
-`anchors` and `snap`. Each one given replaces the one in use, from the next glide or wheel turn; `duration: undefined` goes back to gliding by
-`lerp`, and a number that is not a finite one leaves that option as it was. `scroller`, `axis`, `subpixel`, `reducedMotion` and
-`autoRaf` belong to the scroller itself: to change them, destroy Svifa and make it again. See [Tuning the feel](#tuning-the-feel).
+Changes how Svifa feels while it runs: `lerp`, `duration`, `easing`, `wheel`, `wheelSpeed`, `touch`, `flickSpeed`, `flickLerp`,
+`input`, `nested`, `native`, `chain`, `anchors`, `stopOnNavigate` and `snap`. Each one given replaces the one in use, from the next glide or wheel turn; `duration: undefined` goes back to gliding by
+`lerp`, and a number that is not a finite one leaves that option as it was. `scroller`, `eventsTarget`, `axis`, `subpixel`,
+`reducedMotion` and `autoRaf` belong to the scroller itself: to change them, destroy Svifa and make it again. See [Tuning the feel](#tuning-the-feel).
 
 ### `stop()` and `start()`
 
@@ -682,6 +700,15 @@ neither the glide nor the other listeners; its error is reported as any uncaught
 
 Moves a glide on to `time`, in milliseconds as `requestAnimationFrame` gives it. Only needed with `autoRaf: false`; see
 [Your own frame loop](#your-own-frame-loop).
+
+### `Svifa.get(scroller)`
+
+The Svifa that moves a scroller: one you made, or the one Svifa made for a scrolling box inside it, once the wheel has turned over
+it. `window`, `document.body` and `<html>` give the page's. `null` where none does, and on the server.
+
+```js
+Svifa.get(document.querySelector('.menu'))?.scrollTo('top')
+```
 
 ### `destroy()`
 
@@ -882,10 +909,65 @@ const svifa = new Svifa({ touch: true })
 ```
 
 Svifa then moves the scroller for one finger, so the scroll position and everything tied to it change in the same frame, and a
-flick glides on. The browser still takes a gesture that starts at the end of the page (pull to refresh, the bounce), goes across
-the scroller's axis, uses two fingers or moves a scrolling box inside, and every gesture on a scroller that snaps or while the
-reader asks for reduced motion. The browser's own touch scrolling is what feels native, so leave this off unless something on the
+flick glides on: `flickSpeed` sets how far, and `flickLerp` how quickly it comes to rest. The browser still takes a gesture that
+starts at the end of the page (pull to refresh, the bounce) or on an end of the selected text, goes across the scroller's axis,
+uses two fingers or moves a scrolling box inside, and every gesture on a scroller that snaps or while the reader asks for reduced
+motion. The browser's own touch scrolling is what feels native, so leave this off unless something on the
 page must keep exact step with a finger.
+
+## Input from outside the scroller
+
+The wheel moves a scroller while the pointer is over it. `eventsTarget` names an element, or `window`, to listen on as well:
+
+```js
+// a fixed header lies over a panel that scrolls: a wheel turn on the header moves the panel
+new Svifa({ scroller: document.querySelector('main'), eventsTarget: document.querySelector('header') })
+
+// or the whole window around it
+new Svifa({ scroller: document.querySelector('main'), eventsTarget: window })
+```
+
+## Recipes
+
+A sideways swipe on a trackpad moves a page that scrolls up and down:
+
+```js
+new Svifa({
+  input: (movement) => {
+    if (Math.abs(movement.x) > Math.abs(movement.y)) movement.y = movement.x
+  },
+})
+```
+
+One direction is left to the browser over an element marked `data-sideways`:
+
+```js
+new Svifa({
+  axis: 'both',
+  input: ({ x, y, event }) => {
+    const marked = event.composedPath().some((node) => node instanceof Element && node.hasAttribute('data-sideways'))
+    return !(marked && Math.abs(x) > Math.abs(y))
+  },
+})
+```
+
+A snap point made from code is a marker with `scroll-snap-align`, and the browser's `scrollend` event tells when the glide has
+come to rest on it:
+
+```js
+// html { scroll-snap-type: y mandatory }, and #content { position: relative }
+const point = document.createElement('div')
+point.style.cssText = 'position: absolute; top: 737px; height: 1px; width: 1px; scroll-snap-align: start'
+document.querySelector('#content').append(point)
+new Svifa({ snap: true })
+addEventListener('scrollend', () => console.log('at rest at', scrollY))
+```
+
+Something to do when one particular glide arrives goes after its promise:
+
+```js
+if (await svifa.scrollTo('#pricing')) document.querySelector('#pricing input').focus()
+```
 
 ## Going round
 
@@ -980,7 +1062,8 @@ only through their `style` property, which no policy restricts. This is tested i
 | `<script src=".../dist/svifa.global.min.js">`                 | sets `window.Svifa`                                    |
 | `@arcwrightstudio/svifa/svifa.css`                            | the optional stylesheet                                |
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/react'` | `dist/react.js`, for React and Next.js (needs `react`) |
-| `import { SmoothScroll } from '@arcwrightstudio/svifa/vue'`   | `dist/vue.js`, for Vue and Nuxt (needs `vue`)          |
+| `import { SmoothScroll } from '@arcwrightstudio/svifa/vue'`   | `dist/vue.js`, for Vue, and Nuxt (needs `vue`)         |
+| `modules: ['@arcwrightstudio/svifa/nuxt']`                    | `dist/nuxt.js`, the Nuxt module (needs `@nuxt/kit`)    |
 | `import { smoothScroll } from '@arcwrightstudio/svifa/svelte'`| `dist/svelte.js`, for Svelte and SvelteKit (needs `svelte`) |
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/solid'` | `dist/solid.js`, for Solid (needs `solid-js`)          |
 | `import { SmoothScroll } from '@arcwrightstudio/svifa/solid2'` | `dist/solid2.js`, for Solid 2 (needs `solid-js` 2)    |
