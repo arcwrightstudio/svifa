@@ -163,9 +163,10 @@
   "scripts": {
     "build": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsdown && npm run sbom",
     "sbom": "node scripts/sbom.mjs",
+    "site": "node scripts/site.mjs",
     "typecheck": "tsc && tsc -p tsconfig.solid2.json && tsc -p tests",
-    "lint": "oxlint --deny-warnings src tests scripts examples && prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mts}\" \"examples/**/*.{ts,tsx,js,mjs,css,vue}\"",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mts}\" \"examples/**/*.{ts,tsx,js,mjs,css,vue}\"",
+    "lint": "oxlint --deny-warnings src tests scripts examples site && prettier --check \"site/**/*.{html,css,js}\" \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mts}\" \"examples/**/*.{ts,tsx,js,mjs,css,vue}\"",
+    "format": "prettier --write \"site/**/*.{html,css,js}\" \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mts}\" \"examples/**/*.{ts,tsx,js,mjs,css,vue}\"",
     "test": "playwright test",
     "coverage": "node scripts/coverage.mjs --clean && playwright test --project chromium && node scripts/coverage.mjs",
     "check:package": "publint && attw --pack . --exclude-entrypoints svifa.css astro && node scripts/check-example.mjs",

@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Arcwright Studio -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Svifa: smooth scroll for the web</title>
+    <meta name="description" content="Smooth scroll for the web, drawn between pixels, the same at every refresh rate." />
+    <link rel="icon" href="icon-64.png" />
+    <link rel="stylesheet" href="svifa.css" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#top">
+        <picture>
+          <source srcset="logo-dark.svg" media="(prefers-color-scheme: dark)" />
+          <img src="logo-light.svg" alt="Svifa" height="32" />
+        </picture>
+      </a>
+      <nav>
+        <a href="#feel">Feel</a>
+        <a href="#boxes">Boxes</a>
+        <a href="#snapping">Snapping</a>
+        <a href="https://github.com/arcwrightstudio/svifa">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Smooth scroll for the web</h1>
+        <p>
+          Drawn between pixels, the same at every refresh rate, and out of the way of everything else. Scroll with a wheel or a
+          trackpad: this page runs it.
+        </p>
+        <pre><code>npm install @arcwrightstudio/svifa</code></pre>
+        <p><a class="button" href="https://github.com/arcwrightstudio/svifa#use">Read how to use it</a></p>
+      </section>
+
+      <section id="feel">
+        <h2>Tune the feel</h2>
+        <p>Each control changes the page you are scrolling, while it runs.</p>
+        <div class="controls">
+          <label
+            >Smoothness <input id="lerp" type="range" min="0.03" max="0.3" step="0.01" value="0.1" />
+            <output id="lerp-out">0.1</output></label
+          >
+          <label><input id="wheel" type="checkbox" checked /> Glide the wheel</label>
+          <label><input id="touch" type="checkbox" /> Glide touch too</label>
+        </div>
+        <p>
+          <button type="button" data-to="#boxes">Glide to the boxes</button>
+          <button type="button" data-to="bottom">Glide to the end</button>
+        </p>
+        <p class="readout">Position <output id="at">0</output> px, <output id="speed">0</output> px a second</p>
+      </section>
+
+      <section>
+        <h2>Slow ends stay smooth</h2>
+        <p>
+          A browser draws a scrolled page only on whole pixels, so the end of a glide shows as small hops. Svifa draws the part of a
+          pixel in between. Watch this line of text come to rest.
+        </p>
+        <p class="large">Between one pixel and the next</p>
+      </section>
+
+      <section id="boxes">
+        <h2>Boxes inside glide too</h2>
+        <p>The wheel moves a box while it can, then goes on to the page.</p>
+        <div class="box" tabindex="0"></div>
+      </section>
+
+      <section id="snapping">
+        <h2>It heeds your CSS snapping</h2>
+        <p>One notch moves one card.</p>
+        <div class="cards" tabindex="0"></div>
+      </section>
+
+      <section class="last">
+        <h2>Yours to keep</h2>
+        <p>MIT licence, no dependencies, and components for React, Vue, Svelte, Solid, Angular and Astro.</p>
+        <p><button type="button" data-to="top">Back to the top</button></p>
+      </section>
+    </main>
+
+    <footer>Svifa by <a href="https://arcwright.studio">Arcwright</a></footer>
+
+    <script src="svifa.global.min.js"></script>
+    <script src="site.js"></script>
+  </body>
+</html>

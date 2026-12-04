@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Arcwright Studio */
+
+:root {
+  color-scheme: light dark;
+  --paper: #fcfaf6;
+  --ink: #1b1e2b;
+  --soft: #555a6b;
+  --line: #e4e1da;
+  --accent: #ff784e;
+  --action: #7435d9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f121c;
+    --ink: #fcfaf6;
+    --soft: #b6b9c6;
+    --line: #2a2e3d;
+  }
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    17px/1.6 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+header,
+main,
+footer {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+a {
+  color: inherit;
+}
+
+section {
+  min-height: 70vh;
+  padding-block: 4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 7vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin: 0 0 1rem;
+}
+
+.hero h1::after {
+  content: '';
+  display: block;
+  width: 4rem;
+  height: 0.35rem;
+  margin-top: 1.25rem;
+  background: var(--accent);
+}
+
+p {
+  color: var(--soft);
+}
+
+pre {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+button,
+.button {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--action);
+  color: #fcfaf6;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.controls {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+}
+
+input {
+  accent-color: var(--action);
+}
+
+.readout {
+  font-variant-numeric: tabular-nums;
+}
+
+.large {
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  color: var(--ink);
+}
+
+.box {
+  height: 16rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.box div {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cards {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.cards div {
+  flex: 0 0 80%;
+  display: grid;
+  place-items: center;
+  height: 12rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  scroll-snap-align: start;
+  font-size: 2rem;
+}
+
+.last {
+  border: 0;
+}
+
+footer {
+  padding-block: 2rem 4rem;
+  color: var(--soft);
+}
