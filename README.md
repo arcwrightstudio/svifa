@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img alt="Svifa: smooth scroll for the web, drawn between pixels. By Arcwright." src="https://raw.githubusercontent.com/arcwrightstudio/svifa/main/.github/assets/banner.svg" width="100%">
+  <img alt="Svifa, by Arcwright" src="https://raw.githubusercontent.com/arcwrightstudio/svifa/main/.github/assets/banner.svg" width="100%">
 </h1>
 
 <p align="center"><strong>Smooth scroll for the web.</strong><br>Drawn between pixels, the same at every refresh rate, and out of the way of everything else.</p>
