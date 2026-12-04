@@ -54,7 +54,8 @@ export function takenInside(
     }
     if (shadowed(node)) continue
     if (node.hasAttribute('data-svifa-native') || native?.(node)) return 'native'
-    if (nested === false) continue
+    // on a page without a doctype <body> measures as the page itself, so it is no box of its own
+    if (nested === false || (node === document.body && node === document.scrollingElement)) continue
 
     const room = horizontal ? node.scrollWidth - node.clientWidth : node.scrollHeight - node.clientHeight
     if (room < 1) continue

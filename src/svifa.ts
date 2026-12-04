@@ -494,8 +494,8 @@ export class Svifa {
     const holding = this._stopped || this.isLocked
     if (!holding && (!this._settings.wheel || this._reduced?.matches)) return
 
-    const root = this._area.root
-    const delta = wheelDelta(event, { width: root.clientWidth, height: root.clientHeight })
+    const { clientWidth, clientHeight } = this._area.sized
+    const delta = wheelDelta(event, { width: clientWidth, height: clientHeight })
     let turns = turnsOf(this._tracks, event, delta)
     // a box inside that can still move the way the wheel turned takes it itself: also a sideways turn, which a scroller that moves
     // only up and down leaves alone

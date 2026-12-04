@@ -140,8 +140,8 @@ test.describe('the package', () => {
   })
 
   // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
-  test('stays under 16.7 kB minified and gzipped', () => {
-    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(16_700)
+  test('stays under 16.8 kB minified and gzipped', () => {
+    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(16_800)
   })
 
   test('leaves drawing between pixels out of what a bundled app loads first, and keeps every other build whole', async () => {
@@ -164,7 +164,7 @@ test.describe('the package', () => {
       .filter((file) => first.has(relative(root, file.path).split(sep).join('/')))
       .map((file) => gzipSync(file.contents, { level: 9 }).length)
     expect(Object.keys(outputs).length).toBeGreaterThan(first.size)
-    expect(sizes.reduce((all, size) => all + size, 0)).toBeLessThan(13_000)
+    expect(sizes.reduce((all, size) => all + size, 0)).toBeLessThan(13_100)
     for (const file of [...built('dist/legacy'), 'dist/svifa.cjs', 'dist/svifa.global.js', 'dist/svifa.global.min.js'])
       expect(readFileSync(join(root, file), 'utf8'), file).not.toMatch(/\bimport\(/)
   })
