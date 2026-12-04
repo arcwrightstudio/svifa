@@ -1,10 +1,34 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Arcwright Studio
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { defineConfig, type UserConfig } from 'tsdown'
 
 const { version } = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string }
+
+// Private names are written with a leading underscore (isolatedDeclarations and the package's tests hold the source to it), and the core
+// builds shorten exactly those: to an underscore and a letter or two, never to a bare letter, which a property of a developer's own
+// could be. The most used get the shortest, and the list comes from the source alone, so two builds of it name them alike.
+const SOURCE = readdirSync('./src')
+  .sort()
+  .map((file) => readFileSync(`./src/${file}`, 'utf8'))
+  .join('')
+const PRIVATE = /(?<=\b(?:private|protected) (?:static )?(?:override )?(?:readonly )?(?:async )?(?:get |set )?)_\w+/g
+const uses = (name: string) => SOURCE.split(name).length
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const short = (i: number): string =>
+  i < LETTERS.length ? LETTERS[i]! : short(Math.floor(i / LETTERS.length) - 1) + short(i % LETTERS.length)
+const mangleProps = {
+  include: /^_[a-zA-Z]/,
+  cache: Object.fromEntries(
+    [...new Set(SOURCE.match(PRIVATE))]
+      .sort((a, b) => uses(b) - uses(a) || (a < b ? -1 : 1))
+      .map((name, i) => [name, `_${short(i)}`])
+  ),
+}
+// a build left readable has its private names shortened and nothing else changed
+const readable = { compress: false, mangle: false, codegen: { removeWhitespace: false }, mangleProps }
+const minified = { compress: true, codegen: true, mangle: { keepNames: { class: true, function: false } }, mangleProps }
 
 // What every build shares: source maps, and the version written in.
 const shared: UserConfig = {
@@ -50,6 +74,7 @@ const builds = (target: 'es2020' | 'es2019', outDir: string, frameworks: string[
       format: ['esm', 'cjs'],
       platform: 'neutral',
       dts: types,
+      minify: readable,
       outputOptions: (options, format) => (format === 'cjs' ? { ...options, exports: 'named' } : options),
       // the folder above legacy is marked too, so one mark covers both
       hooks: target === 'es2020' ? { 'build:done': () => writeFileSync('dist/package.json', '{\n  "type": "module"\n}\n') } : {},
@@ -79,7 +104,7 @@ const builds = (target: 'es2020' | 'es2019', outDir: string, frameworks: string[
       entry: { [minify ? 'svifa.global.min' : 'svifa.global']: 'src/global.ts' },
       format: 'iife',
       platform: 'browser',
-      minify: minify && { compress: true, codegen: true, mangle: { keepNames: { class: true, function: false } } },
+      minify: minify ? minified : readable,
       // named as written (svifa.global.js), with no format in the name
       outputOptions: (options) => ({ ...options, entryFileNames: '[name].js' }),
     })),

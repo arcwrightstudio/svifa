@@ -36,36 +36,36 @@ const SLOWEST = 100
 export class Finger {
   /** Whether Svifa moves the scroller for this gesture (true) or the browser does (false); null until it has moved. */
   ours: boolean | null = null
-  private x: number
-  private y: number
-  private last: number
-  private moves: { at: number; took: number; x: number; y: number }[] = []
+  private _x: number
+  private _y: number
+  private _last: number
+  private _moves: { at: number; took: number; x: number; y: number }[] = []
 
   constructor(point: { clientX: number; clientY: number }, time: number) {
-    this.x = point.clientX
-    this.y = point.clientY
-    this.last = time
+    this._x = point.clientX
+    this._y = point.clientY
+    this._last = time
   }
 
   /** How far the content is to move for the finger now at `point`: against the finger, in pixels. */
   moved(point: { clientX: number; clientY: number }): { x: number; y: number } {
-    const by = { x: this.x - point.clientX, y: this.y - point.clientY }
-    this.x = point.clientX
-    this.y = point.clientY
+    const by = { x: this._x - point.clientX, y: this._y - point.clientY }
+    this._x = point.clientX
+    this._y = point.clientY
     return by
   }
 
   /** Remembers a movement made at `time`, for the velocity at the end. */
   note(by: { x: number; y: number }, time: number): void {
-    const since = time - this.last
-    this.moves.push({ at: time, took: since > RECENT ? EVENT : Math.max(1, since), x: by.x, y: by.y })
-    if (this.moves.length > 8) this.moves.shift()
-    this.last = time
+    const since = time - this._last
+    this._moves.push({ at: time, took: since > RECENT ? EVENT : Math.max(1, since), x: by.x, y: by.y })
+    if (this._moves.length > 8) this._moves.shift()
+    this._last = time
   }
 
   /** How fast the content was moving on each axis, in pixels a second, as the finger lifted at `time`: 0 below a flick's pace. */
   velocity(time: number): { x: number; y: number } {
-    const recent = this.moves.filter((move) => time - move.at <= RECENT)
+    const recent = this._moves.filter((move) => time - move.at <= RECENT)
     const took = recent.reduce((sum, move) => sum + move.took, 0)
     const along = (axis: 'x' | 'y') => {
       const speed = took > 0 ? (recent.reduce((sum, move) => sum + move[axis], 0) / took) * 1000 : 0

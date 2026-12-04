@@ -254,7 +254,7 @@ Each installs and imports it as published, Yarn's Plug'n'Play mode included.
 Or load the script build, which sets `window.Svifa`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-8w0SqGaAAKvwj+Jk1eiaMWPU6y2WH4GqVIEx2BPaY6Xbx7F3GedamylKWGH1UBRF" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-R5tIuHNN+3XiORZIGxjtUX9kJp0n7gUCr1OaUQ5CsvmlDdMqr5gO5xLS0hx7dZSN" crossorigin="anonymous"></script>
 ```
 
 Pin the exact version in the address, as here: the `integrity` hash then makes the browser refuse any file that differs from the
@@ -558,7 +558,7 @@ each page as it comes in. A script reaches the page's Svifa through the hidden e
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-8w0SqGaAAKvwj+Jk1eiaMWPU6y2WH4GqVIEx2BPaY6Xbx7F3GedamylKWGH1UBRF" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-R5tIuHNN+3XiORZIGxjtUX9kJp0n7gUCr1OaUQ5CsvmlDdMqr5gO5xLS0hx7dZSN" crossorigin="anonymous"></script>
 <script>
   const svifa = new Svifa()
 </script>

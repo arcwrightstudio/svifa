@@ -3,7 +3,7 @@
 
 // The package as a project receives it: importable on a server without a page, usable from CommonJS, and typed for both.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -91,6 +91,43 @@ test.describe('the package', () => {
     }
   })
 
+  // a private name is written with a leading underscore, which is how the build knows that it may shorten it
+  test('writes every private name with an underscore, and shortens them all in what it builds', () => {
+    const source = readdirSync(join(root, 'src'))
+      .map((file) => readFileSync(join(root, 'src', file), 'utf8'))
+      .join('\n')
+    const declared = [
+      ...source.matchAll(/^\s+(?:private|protected) (?:static )?(?:override )?(?:readonly )?(?:async )?(?:get |set )?(\w+)/gm),
+    ].map((found) => found[1]!)
+    expect(declared.length).toBeGreaterThan(100)
+    expect(
+      declared.filter((name) => !name.startsWith('_')),
+      'private, without its underscore'
+    ).toEqual([])
+    // (read where they are properties: a constructor's parameter keeps its name, and a shortened name is at most three long)
+    for (const file of ['svifa.js', 'svifa.cjs', 'svifa.global.js', 'svifa.global.min.js', 'legacy/svifa.js']) {
+      const code = readFileSync(join(root, 'dist', file), 'utf8')
+      expect(
+        declared.filter((name) => name.length > 3 && new RegExp(`\\.${name}\\b`).test(code)),
+        file
+      ).toEqual([])
+    }
+  })
+
+  // so a property a developer adds to a Svifa, or to a class of their own made from it, never lands on one of Svifa's
+  test('keeps to names with an underscore for everything on a Svifa that is not public', async ({ page }) => {
+    await page.setContent('<!doctype html><div style="height: 4000px"></div>')
+    await page.addScriptTag({ path: join(root, 'dist/svifa.global.min.js') })
+    const keys = await page.evaluate(() => {
+      const Svifa = (window as unknown as { Svifa: new () => object }).Svifa
+      return Object.keys(new Svifa())
+    })
+    const types = readFileSync(join(root, 'dist/svifa.d.ts'), 'utf8')
+    const open = (name: string) => new RegExp(`^\\s+(?:readonly )?(?:get )?${name}\\??[:(]`, 'm').test(types)
+    expect(keys.filter((name) => !name.startsWith('_') && !open(name))).toEqual([])
+    expect(keys.filter((name) => name.startsWith('_')).length).toBeGreaterThan(20)
+  })
+
   test('is as small as the README says, minified and gzipped, to within half a kilobyte', () => {
     const said = /about (\d+(?:\.\d+)?) kB minified and gzipped/.exec(readFileSync(join(root, 'README.md'), 'utf8'))
     expect(said, 'the README gives the size as "about N kB minified and gzipped"').not.toBeNull()
@@ -99,8 +136,8 @@ test.describe('the package', () => {
   })
 
   // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
-  test('stays under 17.4 kB minified and gzipped', () => {
-    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(17_400)
+  test('stays under 16.8 kB minified and gzipped', () => {
+    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(16_800)
   })
 
   test('has every option and member of Svifa in the README and in llms.txt', () => {

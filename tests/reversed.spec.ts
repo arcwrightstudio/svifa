@@ -37,7 +37,7 @@ const turn = (page: Page, across: boolean, turns: number[], own: boolean) =>
       for (const by of turns) {
         w.wheel(box, across ? 0 : by, across ? { deltaX: by } : {})
         // the Svifa made for the box by this turn, or the one it was given
-        moving = own ? g : [...g.children.keys()][0]
+        moving = own ? g : w.Svifa.get(box)
         if (moving) for (let i = 0; i < 600 && moving.isGliding; i++) w.frame(moving)
         seen.push(Math.round(across ? box.scrollLeft : box.scrollTop))
       }

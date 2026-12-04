@@ -141,10 +141,10 @@ test('configure with settings that decide the same leaves a box gliding inside t
     const g = new w.Svifa({ autoRaf: false, ...feel() })
     await new Promise((done) => setTimeout(done, 1200))
     w.wheel(box, 300)
-    const [child] = g.children.keys()
+    const child = w.Svifa.get(box)
     for (let i = 0; i < 3; i++) w.frame(child)
     g.configure(feel())
-    const kept = [...g.children.keys()][0] === child
+    const kept = w.Svifa.get(box) === child
     for (let i = 0; i < 400 && child.isGliding; i++) w.frame(child)
     return { kept, rested: Math.round(box.scrollTop) }
   })
@@ -160,7 +160,7 @@ test('configure with a nested function that decides otherwise for a box applies 
     await new Promise((done) => setTimeout(done, 1200))
     g.configure({ nested: () => ({ wheelSpeed: 2 }) })
     w.wheel(box, 300)
-    const [child] = g.children.keys()
+    const child = w.Svifa.get(box)
     for (let i = 0; i < 400 && child.isGliding; i++) w.frame(child)
     return Math.round(box.scrollTop)
   })
