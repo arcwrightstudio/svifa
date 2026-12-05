@@ -31,6 +31,8 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ### Fixed
 
+- On a page without `<!doctype html>` (quirks mode) Svifa took the page to have nothing to scroll: the wheel stayed the
+  browser's own, and `scrollTo` resolved `true` without moving.
 - A scrolling box that comes after a sticky, fixed or overlapping element with no `z-index` was drawn over it once what the box
   holds had layers of its own. The box now draws on whole pixels there, and the console says which element to give a `z-index`.
 - In Firefox 159, which keeps a scroll position between two pixels, a glide to the end of a page whose height is not a whole pixel

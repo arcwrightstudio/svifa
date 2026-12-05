@@ -73,6 +73,14 @@ export class Scroller {
     return this.reversed ? -raw : raw
   }
 
+  /**
+   * The element its size is read from: its root, but <body> for the page without a doctype (quirks mode), where the browser keeps
+   * the size of the visible area and the length of the page there.
+   */
+  get sized(): HTMLElement {
+    return (this.isPage && document.compatMode === 'BackCompat' && document.body) || this.root
+  }
+
   /** The furthest it can scroll, as last measured. */
   get limit(): number {
     return this._max
@@ -80,8 +88,8 @@ export class Scroller {
 
   /** Measures again how far it can scroll. Cheap unless the page's layout has just changed. */
   measure(): number {
-    const root = this.root
-    const size = this.horizontal ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight
+    const box = this.sized
+    const size = this.horizontal ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight
     this._max = Math.max(0, size)
     return this._max
   }
@@ -260,7 +268,7 @@ export class Scroller {
 
   /** The length of the scroller's visible area along its axis. */
   get viewport(): number {
-    return this.horizontal ? this.root.clientWidth : this.root.clientHeight
+    return this.horizontal ? this.sized.clientWidth : this.sized.clientHeight
   }
 
   /**
@@ -271,7 +279,7 @@ export class Scroller {
     const style = this.root.style
     if (hold && this._gutter === null) {
       const room = this.isPage
-        ? window.innerWidth - document.documentElement.clientWidth
+        ? window.innerWidth - this.sized.clientWidth
         : this.root.offsetWidth - this.root.clientWidth - borders(this.root)
       if (room <= 0) return
       this._gutter = style.scrollbarGutter

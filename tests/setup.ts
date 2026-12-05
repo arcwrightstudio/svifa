@@ -16,12 +16,15 @@ export const SCRIPT_URL = `${ORIGIN}/svifa.global.js`
 // Content Security Policy holds nothing inline and assigns no script address from script
 const STYLE_URL = `${ORIGIN}/page.css`
 
-/** Opens the test page: `body` in place of the tall default, `css` added to its styles, `headers` sent with it. */
-export async function open(page: Page, body = '', css = '', headers: Record<string, string> = {}) {
+/**
+ * Opens the test page: `body` in place of the tall default, `css` added to its styles, `headers` sent with it. An empty `doctype`
+ * gives a page in quirks mode.
+ */
+export async function open(page: Page, body = '', css = '', headers: Record<string, string> = {}, doctype = '<!doctype html>') {
   const style = `html, body { margin: 0; }
     .tall { height: 10000px; background: linear-gradient(#eee, #ccc); }
     ${css}`
-  const html = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${STYLE_URL}"></head><body>${
+  const html = `${doctype}<html><head><meta charset="utf-8"><link rel="stylesheet" href="${STYLE_URL}"></head><body>${
     body || '<div class="tall"></div>'
   }<script src="${SCRIPT_URL}"></script></body></html>`
   await page.route(`${ORIGIN}/**`, (route) => {

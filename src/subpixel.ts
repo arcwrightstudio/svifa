@@ -504,11 +504,12 @@ export class Subpixel {
     }
     if (this._overflows[0] !== null || this._overflows[1] !== null) return
     const computed = getComputedStyle(root)
-    if (free(computed.overflowX, root.scrollWidth - root.clientWidth)) {
+    const box = this._scroller.sized
+    if (free(computed.overflowX, box.scrollWidth - box.clientWidth)) {
       this._overflows[0] = style.overflowX
       style.overflowX = 'hidden'
     }
-    if (free(computed.overflowY, root.scrollHeight - root.clientHeight)) {
+    if (free(computed.overflowY, box.scrollHeight - box.clientHeight)) {
       this._overflows[1] = style.overflowY
       style.overflowY = 'hidden'
     }
