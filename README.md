@@ -833,6 +833,10 @@ by the first `new Svifa()` that draws, so it is not part of what a page loads fi
 if it cannot be loaded, they stay so and the console says it once. The script build, the CommonJS file and `legacy` hold all of
 Svifa in one file.
 
+A line one pixel thick moving between two pixels is drawn across both, so while the content moves it looks sharp and soft in
+turn; at rest it is sharp. A thicker or fainter line shows this less. `data-svifa-subpixel="off"` keeps the element that
+draws it sharp, but that element then moves a whole pixel at a time.
+
 To choose the blocks yourself, name them: a CSS selector, a list of elements, or a function that returns them (asked again whenever
 the page's elements change). Svifa gives each its layer. Name blocks that together cover everything that scrolls, and every sticky
 element inside a named one (Svifa names any it finds missing in the console); never an element with `position: fixed` or an
