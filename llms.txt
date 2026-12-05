@@ -14,7 +14,7 @@ This file is the complete reference for writing code that uses Svifa. The README
 
 npm install @arcwrightstudio/svifa (or pnpm add, yarn add, bun add, deno add npm:@arcwrightstudio/svifa)
 
-Script tag: https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js sets window.Svifa.
+Script tag: https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.1/dist/svifa.global.min.js sets window.Svifa.
 The code ships as ES2020. For webpack 4 or a browser older than that, import @arcwrightstudio/svifa/legacy (also /legacy/react,
 /legacy/vue, /legacy/svelte, /legacy/solid) or load dist/legacy/svifa.global.min.js: the same code in ES2019.
 
