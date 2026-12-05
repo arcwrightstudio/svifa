@@ -60,6 +60,15 @@ const othersOf = (value: string | null) =>
     .filter((name) => name && !OWN_CLASS.test(name))
     .join(' ')
 
+// A length to draw, kept clear of half a device pixel: the browser rounds what it moves a scrolling box's content by, and that close
+// to a half its own arithmetic decides which way, so what is put back on the content (see _backOf) could be a whole pixel off. Kept
+// SETTLE away, a step no one can see, it goes one way only.
+const clearOfHalf = (length: number) => {
+  const device = length * devicePixelRatio
+  const off = (Math.abs(device) % 1) - 0.5
+  return Math.abs(off) < SETTLE ? (device + Math.sign(device) * ((off < 0 ? -SETTLE : SETTLE) - off)) / devicePixelRatio : length
+}
+
 // Runs `work` once the page is idle (or soon, where it cannot tell).
 const whenIdle = (work: () => void) => {
   if (typeof requestIdleCallback === 'function') {
@@ -83,6 +92,7 @@ export class Subpixel {
   private _known = false // chosen since the page last changed
   private _behind = false // an element was added that no chosen one carries: choose again before the next move is drawn
   private _enabled = true // layers on (off while the reader asks for reduced motion)
+  private _boxed = false // there are scrolling boxes inside
   private _parts: Part[] | null = null
   private _written = new Map<Styled, XY>() // the translate on each element now
   private _own = new Map<Styled, string>() // an element's own inline translate, put back when Svifa is done with it
@@ -291,6 +301,7 @@ export class Subpixel {
       this._parts = null
       this._applyLayers()
     }
+    this._boxed = boxes.length > 0
     this._observe()
     this._host.chosen(boxes)
   }
@@ -479,7 +490,7 @@ export class Subpixel {
   private _across(shift: Shift): XY {
     const xy: XY = [0, 0]
     this._scrollers.forEach((scroller, i) => {
-      xy[scroller.horizontal ? 0 : 1] = shift[i]
+      xy[scroller.horizontal ? 0 : 1] = this._boxed ? clearOfHalf(shift[i]) : shift[i]
     })
     return xy
   }

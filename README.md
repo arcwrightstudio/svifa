@@ -254,7 +254,7 @@ Each installs and imports it as published, Yarn's Plug'n'Play mode included.
 Or load the script build, which sets `window.Svifa`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-TIq9MV0J0cpEfHP65zZK87b0/nXytlwUf5XJ5HqtrxLMLOIiNhvRHJXAtioSwPyI" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-ZBEVTE4rejTkIJmYLBCIZf747QNXhoQcBalqr5w/ZORBN7B+J1aiuS1gSBCZ2mnC" crossorigin="anonymous"></script>
 ```
 
 Pin the exact version in the address, as here: the `integrity` hash then makes the browser refuse any file that differs from the
@@ -558,7 +558,7 @@ each page as it comes in. A script reaches the page's Svifa through the hidden e
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/svifa.css" integrity="sha384-otF4Jeb3ig0lwx4TPg07EA4DX21Rv2bYdenWzivt0s9iF/itD6ESvFkAKjyNPwyE" crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-TIq9MV0J0cpEfHP65zZK87b0/nXytlwUf5XJ5HqtrxLMLOIiNhvRHJXAtioSwPyI" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcwrightstudio/svifa@1.3.0/dist/svifa.global.min.js" integrity="sha384-ZBEVTE4rejTkIJmYLBCIZf747QNXhoQcBalqr5w/ZORBN7B+J1aiuS1gSBCZ2mnC" crossorigin="anonymous"></script>
 <script>
   const svifa = new Svifa()
 </script>
@@ -832,6 +832,10 @@ Imported through a bundler (the ES module), drawing between pixels is a file of 
 by the first `new Svifa()` that draws, so it is not part of what a page loads first. Until it arrives, glides are on whole pixels;
 if it cannot be loaded, they stay so and the console says it once. The script build, the CommonJS file and `legacy` hold all of
 Svifa in one file.
+
+A line one pixel thick moving between two pixels is drawn across both, so while the content moves it looks sharp and soft in
+turn; at rest it is sharp. A thicker or fainter line shows this less. `data-svifa-subpixel="off"` keeps the element that
+draws it sharp, but that element then moves a whole pixel at a time.
 
 To choose the blocks yourself, name them: a CSS selector, a list of elements, or a function that returns them (asked again whenever
 the page's elements change). Svifa gives each its layer. Name blocks that together cover everything that scrolls, and every sticky

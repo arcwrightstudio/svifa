@@ -31,6 +31,8 @@ Svifa follows [semantic versioning](https://semver.org).
 
 ### Fixed
 
+- While the page glided around a scrolling box, the box's content could be drawn a whole pixel off for a frame, when
+  what was left of a pixel came out at almost exactly half of one.
 - On a page without `<!doctype html>` (quirks mode) Svifa took the page to have nothing to scroll: the wheel stayed the
   browser's own, and `scrollTo` resolved `true` without moving.
 - A scrolling box that comes after a sticky, fixed or overlapping element with no `z-index` was drawn over it once what the box

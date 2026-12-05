@@ -140,8 +140,8 @@ test.describe('the package', () => {
   })
 
   // the limit: past it, the weight is brought down, or the limit raised for a reason worth the bytes
-  test('stays under 16.8 kB minified and gzipped', () => {
-    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(16_800)
+  test('stays under 16.9 kB minified and gzipped', () => {
+    expect(gzipSync(readFileSync(join(root, 'dist/svifa.global.min.js')), { level: 9 }).length).toBeLessThan(16_900)
   })
 
   test('leaves drawing between pixels out of what a bundled app loads first, and keeps every other build whole', async () => {
