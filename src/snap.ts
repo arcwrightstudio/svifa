@@ -271,6 +271,6 @@ export const snapTurn = (
   }
   if ((goal - anchor) * way < 0) goal = anchor
   const resting = same(goal, anchor) && same(track.value, anchor)
-  const further = strict ? ahead(spots, anchor, anchor, way) !== null : way > 0 ? track.value < limit - 0.5 : track.value > 0.5
+  const further = strict ? ahead(spots, anchor, anchor, way) !== null : way > 0 ? limit - track.value >= 1 : track.value >= 1
   return { goal, end: resting && !further }
 }

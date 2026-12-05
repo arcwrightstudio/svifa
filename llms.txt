@@ -2,7 +2,7 @@
 
 > A smooth scroll library for the browser: the mouse wheel and the trackpad scroll smoothly, on the whole page or inside any
 > scrolling element. Plain JavaScript with no dependencies; works with any framework or none. The keyboard, the scroll bar, touch
-> and find in page stay the browser's own. Svifa moves the real scroll position, so sticky elements, IntersectionObserver and
+> (unless the touch option is on) and find in page stay the browser's own. Svifa moves the real scroll position, so sticky elements, IntersectionObserver and
 > scroll events keep working. The end of a glide is drawn between pixels on the GPU (Chrome, Edge, WebKit), with no CSS: Svifa
 > gives the blocks that scroll a layer of their own. Drawn on whole pixels (in Firefox, or with subpixel: false) a glide never moves
 > slower than 60 px a second, so its end never stands still and hops. Scrolling boxes inside glide too. The same timing at any
@@ -151,7 +151,7 @@ onMount, afterNextRender or a script tag, then `svifa.destroy()`.
 | flickSpeed | 1 | With touch, how far a flick glides on, as a multiple of the usual distance; 0 ends where the finger lifts. |
 | flickLerp | 0.05 | With touch, how quickly the glide after a flick comes to rest, as lerp for the wheel (above 0, at most 1). |
 | eventsTarget | none | An element or window outside the scroller whose wheel turns (and, with touch, finger) move it too. |
-| input | none | (movement) => boolean | void: sees each wheel movement first; change movement.x / movement.y (px), or return false to leave it to the browser. movement.event is the event. |
+| input | none | (movement) => boolean | void: sees each wheel movement (with touch, each finger movement too) first; change movement.x / movement.y (px), or return false to leave it to the browser (for a finger, its first movement decides for the whole gesture). movement.event is the event. |
 | nested | true | A scrolling box inside glides the wheel itself while it can move that way (same feel, drawn between pixels), then hands it on. 'native' leaves boxes to the browser, false glides the scroller over them, (box) => true / false / 'native' / options decides per box. |
 | native | none | (element) => boolean: elements whose wheel turns are left to the browser. data-svifa-native on an element does the same. |
 | chain | true | For an element scroller: at its start or end the wheel goes on to the page. |

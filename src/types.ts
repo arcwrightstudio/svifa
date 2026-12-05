@@ -114,7 +114,8 @@ export interface SvifaOptions {
 
   /**
    * Sees every movement of the wheel (and, with `touch`, of a finger) before Svifa uses it. Change `x` and `y` (in pixels) to change how far it goes, or return
-   * `false` to leave this one to the browser. Asked by the Svifa that moves for it: for a box inside, the box's.
+   * `false` to leave this one to the browser (a finger's first movement decides that for its whole gesture). Asked by the Svifa
+   * that moves for it: for a box inside, the box's.
    *
    * @example
    * new Svifa({ input: (movement) => !movement.event.shiftKey }) // turns with Shift held stay the browser's own

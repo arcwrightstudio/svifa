@@ -2,6 +2,15 @@
 
 Svifa follows [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- On a screen scaled to 125% or 150%, the first wheel or trackpad movement past the end of a frame or a scrolling box could be lost
+  instead of going on to the page around it, and with `touch` a finger pulling past the end could be held. Less than a pixel from an
+  end now counts as at it.
+- The documentation says what Svifa does on a touch screen.
+
 ## 1.3.0
 
 ### Changed
