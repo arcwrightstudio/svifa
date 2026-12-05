@@ -8,8 +8,9 @@
 
 <p align="center"><a href="#why-svifa">Why Svifa</a> · <a href="#how-it-compares">How it compares</a> · <a href="#try-it">Try it</a> · <a href="#install">Install</a> · <a href="#use">Use</a> · <a href="#options">Options</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#roadmap">Roadmap</a></p>
 
-Svifa is a smooth scroll library for the browser. It makes the mouse wheel and the trackpad scroll smoothly, on the whole page or
-inside any scrolling element, and leaves everything else to the browser.
+Svifa is a smooth scroll library for the browser. It makes the mouse wheel and the trackpad glide, on the whole page or inside
+any scrolling element. On phones and tablets a finger scrolls as the browser does it, unless you turn on [`touch`](#touch), and
+`scrollTo` and same-page links (with `anchors`) glide there too.
 
 The name is Icelandic: *svífa* means to glide.
 
@@ -621,7 +622,7 @@ new Svifa({ lerp: 0.08, anchors: { offset: -80 } })
 | `flickSpeed`    | `1`                  | With `touch`, how far a flick glides on, as a multiple of the usual distance; `0` ends where the finger lifts. |
 | `flickLerp`     | `0.05`               | With `touch`, how quickly the glide after a flick comes to rest, as `lerp` does for the wheel: lower goes further and longer. |
 | `eventsTarget`  | none                 | An element, or `window`, outside the scroller whose wheel turns (and, with `touch`, finger) move it too. See [Input from outside the scroller](#input-from-outside-the-scroller). |
-| `input`         | none                 | `(movement) => boolean \| void`. Sees every movement of the wheel first: change `movement.x` and `movement.y` (pixels), or return `false` to leave it to the browser. |
+| `input`         | none                 | `(movement) => boolean \| void`. Sees every movement of the wheel (with `touch`, of a finger too) first: change `movement.x` and `movement.y` (pixels), or return `false` to leave it to the browser. A finger's first movement decides that for its whole gesture; `false` later only holds the content still for that movement. |
 | `nested`        | `true`               | How the wheel moves a scrolling box inside the scroller (a menu, a code sample, a chat log) while the box can move that way: `true` glides it as the scroller glides, `'native'` leaves it to the browser, `false` glides the scroller over it, and a function decides for each box. See [Scrolling boxes inside](#scrolling-boxes-inside). |
 | `native`        | none                 | `(element) => boolean`. Elements whose wheel turns are always left to the browser.                                                                                                                             |
 | `chain`         | `true`               | For a scrolling element: once it is at its start or end, the wheel carries on to the page around it, as the browser's own scrolling does.                                                                    |
@@ -825,8 +826,8 @@ is idle, and again whenever the page changes:
 Mark an element `data-svifa-subpixel="off"` to leave it, and what it holds, on whole pixels (on `<html>` or `<body>`, the whole
 page). `subpixel: false` turns drawing between pixels off; a glide then never moves slower than 60 px a second, so its end never
 creeps (see [Tuning the feel](#tuning-the-feel)). Firefox, at a screen scale of 100%, draws on whole pixels whatever it is asked,
-so there Svifa gives no layers and every glide that even pace; nor on a device with only a touch screen, where nothing glides
-under a finger.
+so there Svifa gives no layers and every glide that even pace. A device with only a touch screen gets the same: its pixels are
+small, and layers would take memory from the page.
 
 Imported through a bundler (the ES module), drawing between pixels is a file of its own beside Svifa's, about 5 kB of it, asked for
 by the first `new Svifa()` that draws, so it is not part of what a page loads first. Until it arrives, glides are on whole pixels;
@@ -887,8 +888,9 @@ that scrolls to an element.
 
 - The reader's reduced-motion setting is followed by default. A change to it while the page is open takes effect at once, and a
   glide under way finishes at once.
-- Svifa moves the scroller only for the wheel, the trackpad and your own calls. The keyboard, the scroll bar, touch, find in page
-  and the browser's own scrolling of a focused field into view stay the browser's, and a key that scrolls ends a glide at once.
+- Svifa moves the scroller only for the wheel, the trackpad, your own calls and what you turn on (a finger with
+  [`touch`](#touch), links with `anchors`). The keyboard, the scroll bar, find in page, the browser's own scrolling of a focused
+  field into view and, without `touch`, a finger stay the browser's, and a key that scrolls ends a glide at once.
 - With `anchors`, keyboard focus follows a link pressed from the keyboard. See [Same-page links](#same-page-links).
 
 ## Scroll snapping

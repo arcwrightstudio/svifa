@@ -65,7 +65,8 @@ export function takenInside(
     if (!control && !SCROLLING.has(horizontal ? style.overflowX : style.overflowY)) continue
     const read = horizontal ? node.scrollLeft : node.scrollTop
     const at = reversedAlong(style, horizontal) ? room + read : read
-    if (!(delta > 0 ? at < room - 0.5 : at > 0.5)) {
+    // less than a pixel of room is none: a scaled screen rests the box between the whole pixels its size is told in
+    if (!(delta > 0 ? room - at >= 1 : at >= 1)) {
       // at its end: a browser without overscroll-behavior (Safari before 16) reports nothing, which is the same as auto
       const overscroll = horizontal ? style.overscrollBehaviorX : style.overscrollBehaviorY
       if (overscroll && overscroll !== 'auto') return 'native'

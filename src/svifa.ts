@@ -552,8 +552,8 @@ export class Svifa {
         continue
       }
       const goal = Math.min(Math.max(from + turn * this._settings.wheelSpeed, 0), limit)
-      // at its start or end the wheel goes on to whatever is around the scroller, as the browser's own scrolling does
-      if (!(goal === from && (turn > 0 ? track.value >= limit - 0.5 : track.value <= 0.5))) chained = false
+      // at an end the wheel goes on to what is around, as the browser's does; less than a pixel from one is at it (scaled screens)
+      if (!(Math.abs(goal - from) < 1 && (turn > 0 ? limit - track.value < 1 : track.value < 1))) chained = false
       goals[i] = goal
     }
     // every way the wheel turned is at its end: it goes on to whatever is around the scroller
@@ -757,7 +757,7 @@ export class Svifa {
       const limit = track.area.measure()
       if (limit <= 0) return false
       if (track.loops || (!this._area.isPage && !this._settings.chain)) return true
-      return by > 0 ? track.area.position < limit - 0.5 : track.area.position > 0.5
+      return by > 0 ? limit - track.area.position >= 1 : track.area.position >= 1
     })
   }
 
